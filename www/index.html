@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Pèlerin</title>
+<meta name="claude:search" content="Prototype d'application mobile minimaliste : tu vis la vie d'un pèlerin médiéval tiré au hasard, en route vers Compostelle. Le personnage vit seul ; tu ne reçois que des notifications pour les choix importants, sinon il décide sans toi. Écran sobre rouge profond, journal de route, histoire et légendes réelles entre 1100 et 1440.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a0d15;--bg2:#3d1420;--ink:#f3e9e1;--soft:#c9b3b0;--gold:#d9a521;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.1;margin:0;font-weight:600}
+button{font:inherit;font-size:16px;min-height:48px;border-radius:12px;cursor:pointer;color:var(--ink);background:#ffffff10;border:1px solid var(--line);padding:10px 16px;text-align:left}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:560px;margin:0 auto;padding:20px 18px 60px}
+.full{min-height:88vh;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.full h1{font-size:clamp(40px,11vw,56px);font-weight:800;color:var(--gold)}
+.full h2{font-size:30px}
+.full p{margin:0;color:var(--soft)}
+.go{background:var(--gold);color:#22161a;border:0;font-weight:700;text-align:center;margin-top:8px}
+.list{display:grid;gap:10px}
+.list button{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.list small{color:var(--soft);font-size:14px}
+.list .alt{justify-content:center;border-style:dashed}
+.reveal svg{width:110px;height:138px}
+.soft{color:var(--soft);font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{background:#ffffff14;border-radius:20px;padding:2px 10px;font-size:14px}
+.tags .rare{background:var(--gold);color:#22161a;font-weight:700}
+.gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:13px;color:var(--soft)}
+.gauges i{display:block;height:4px;background:#ffffff1a;border-radius:2px;margin-top:3px;overflow:hidden}
+.gauges b{display:block;height:100%;background:var(--gold)}
+.me{border-bottom:1px solid var(--line);padding-bottom:12px}
+.me summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
+.me summary::-webkit-details-marker{display:none}
+.me summary svg{width:44px;height:55px;flex:none}
+.me summary b{display:block;font:600 19px Cinzel,serif}
+.me summary small{color:var(--soft);font-size:14px}
+.me[open]>*:not(summary){margin-top:12px}
+.me p{margin:10px 0 0}
+.idle{text-align:center;color:var(--soft);margin:56px 0;font-size:18px;font-style:italic}
+.notif{margin:24px 0;background:var(--ink);color:#1f1418;border-radius:18px;padding:18px;animation:drop .5s ease-out}
+@keyframes drop{from{transform:translateY(-16px);opacity:0}}
+.notif h3{font-size:20px;margin-bottom:8px}
+.notif p{margin:0}.notif p.said{font-size:14px;color:#6b5a5f;margin-bottom:6px}.notif p+p{margin-top:6px}
+.chs{display:grid;gap:8px;margin-top:16px}
+.chs button{background:#fff;color:#1f1418;border:1px solid #d9ccd0}
+.timer{height:4px;background:#e3d8db;border-radius:2px;margin-top:16px;overflow:hidden}
+.timer i{display:block;height:100%;background:#5a1626;width:100%;transition:width 1s linear}
+.tnote{font-size:13px;color:#6b5a5f;margin-top:6px}
+.end{margin:40px 0;text-align:center}.end p{font-size:19px}
+.succ{background:#ffffff10;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:10px;text-align:left;display:grid;gap:2px}
+.succ small{color:var(--gold);font-size:12px}.succ b{font:600 16px Cinzel,serif}.succ span{font-size:14px;color:var(--soft)}.succ.off{border-color:var(--line);opacity:.5}
+.succs summary{cursor:pointer;color:var(--soft);font-size:14px;margin-top:6px}
+.log{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:14px}
+.log li{border-left:2px solid var(--gold);padding-left:12px}
+.log li.quiet{border-left-color:var(--line);color:var(--soft)}
+.log li.auto{border-left-color:#c97a45}
+.log li.dead{border-left-color:#e05a6e}
+.log small{display:block;color:var(--soft);font-size:13px}
+.log em{display:block;font-style:normal;font-size:14px;color:var(--gold)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const wpick=o=>{const e=Object.entries(o).filter(x=>x[1]>0);let t=e.reduce((s,x)=>s+x[1],0),r=Math.random()*t;for(const [k,w] of e){if((r-=w)<0)return k}return e[0][0]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- Régions : trajet (ville|langue locale), histoire, population ---------- */
+const R={
+ "Occitanie (Toulouse)":{route:"Toulouse|oc,Muret|oc,Auch|oc,Lectoure|oc,Saint-Jean-Pied-de-Port|eu,Roncevaux|es,Pampelune|es,Burgos|es,León|es,Saint-Jacques-de-Compostelle|es",
+  hist:[[1209,"Toulouse","les croisés venus du Nord descendent contre les cathares"],[1213,"Muret","la bataille de Muret oppose Simon de Montfort au roi d'Aragon"],[1229,"Toulouse","le traité de Paris livre peu à peu le comté de Toulouse au roi de France"],[1244,"Toulouse","on apprend la chute de Montségur et le bûcher de plus de deux cents cathares"]],
+  pop:{orig:"Occitan",lang:"oc",frJews:1,rel:{catholique:85,cathare:12,juif:3},peau:{claire:95,mate:5},chev:{bruns:62,châtains:22,blonds:8,roux:5,noirs:3},
+   nomsH:["Bernat","Ramon","Peire","Guilhem","Arnaut"],nomsF:["Esclarmonde","Na Guilhelma","Bruna","Ermessenda"]}},
+ "Normandie (Rouen)":{route:"Rouen|fr,Évreux|fr,Chartres|fr,Tours|fr,Poitiers|fr,Saintes|fr,Bordeaux|oc,Roncevaux|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
+  hist:[[1066,"Rouen","Guillaume prépare ses navires pour conquérir l'Angleterre"],[1204,"Rouen","Philippe Auguste prend la Normandie aux Plantagenêts"],[1356,"Poitiers","le roi Jean le Bon est fait prisonnier par les Anglais"],[1431,"Rouen","Jeanne d'Arc est jugée dans la ville"]],
+  pop:{orig:"Normand",lang:"fr",frJews:1,rel:{catholique:97,juif:3},peau:{claire:99,mate:1},chev:{blonds:28,châtains:32,bruns:28,roux:10,noirs:2},
+   nomsH:["Guillaume","Raoul","Osbern","Gautier","Robert"],nomsF:["Mathilde","Emma","Aelis","Gunnor"]}},
+ "Italie (Rome)":{route:"Rome|it,Sienne|it,Lucques|it,Gênes|it,Arles|oc,Montpellier|oc,Toulouse|oc,Roncevaux|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
+  hist:[[1300,"Rome","le pape Boniface VIII proclame le premier Jubilé : des foules de pèlerins envahissent la ville"],[1348,"Gênes","des galères venues d'Orient apportent la peste noire"],[1309,"Arles","la papauté s'installe tout près, à Avignon"],[1260,"Sienne","Sienne écrase Florence à la bataille de Montaperti"]],
+  pop:{orig:"Romain",lang:"it",rel:{catholique:95,juif:5},peau:{claire:72,mate:28},chev:{bruns:55,noirs:30,châtains:12,blonds:2,roux:1},
+   nomsH:["Giacomo","Pietro","Lorenzo","Matteo","Bonifacio"],nomsF:["Chiara","Lucia","Giovanna","Agnese"]}},
+ "Flandres (Bruges)":{route:"Bruges|nl,Tournai|fr,Paris|fr,Orléans|fr,Tours|fr,Poitiers|fr,Bordeaux|oc,Roncevaux|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
+  hist:[[1302,"Bruges","les artisans flamands battent la chevalerie française à la bataille des Éperons d'or"],[1163,"Paris","on pose la première pierre de Notre-Dame"],[1429,"Orléans","Jeanne d'Arc libère la ville assiégée par les Anglais"],[1358,"Paris","les Parisiens se soulèvent derrière Étienne Marcel"]],
+  pop:{orig:"Flamand",lang:"nl",rel:{catholique:98,juif:2},peau:{claire:99,mate:1},chev:{blonds:35,châtains:30,bruns:22,roux:11,noirs:2},
+   nomsH:["Jan","Pieter","Willem","Gillis","Boudewijn"],nomsF:["Griet","Lijsbet","Machteld","Aleidis"]}},
+ "Bourgogne (Vézelay)":{route:"Vézelay|fr,Nevers|fr,Bourges|fr,Limoges|oc,Périgueux|oc,Mont-de-Marsan|oc,Roncevaux|es,Pampelune|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
+  hist:[[1146,"Vézelay","Bernard de Clairvaux prêche la deuxième croisade devant une foule immense"],[1190,"Vézelay","Philippe Auguste et Richard Cœur de Lion se retrouvent avant la croisade"],[1370,"Limoges","le Prince Noir met la ville à sac"]],
+  pop:{orig:"Bourguignon",lang:"fr",frJews:1,rel:{catholique:97,juif:3},peau:{claire:99,mate:1},chev:{châtains:35,bruns:35,blonds:18,roux:8,noirs:4},
+   nomsH:["Hugues","Eudes","Thibaut","Girart","Renaud"],nomsF:["Alix","Béatrix","Ermengarde","Sibylle"]}},
+ "Castille (Tolède)":{route:"Tolède|es,Ávila|es,Ségovie|es,Valladolid|es,Palencia|es,Sahagún|es,León|es,Astorga|es,Ponferrada|es,Saint-Jacques-de-Compostelle|es",
+  hist:[[1085,"Tolède","Alphonse VI reprend la ville : savants chrétiens, juifs et musulmans y traduisent les livres anciens"],[1212,"Tolède","les armées chrétiennes partent vers Las Navas de Tolosa"],[1188,"León","les premières Cortes du royaume se réunissent"],[1391,"Tolède","des émeutes contre les juifs éclatent dans les villes de Castille"]],
+  pop:{orig:"Castillan",lang:"es",rel:{catholique:74,juif:13,musulman:13},peau:{claire:58,mate:39,noire:3},chev:{bruns:50,noirs:38,châtains:9,blonds:2,roux:1},
+   nomsH:["Rodrigo","Diego","Alfonso","Sancho"],nomsF:["Urraca","Jimena","Elvira","Mencía"],
+   nomsJ:["Yosef","Samuel","Abraham","Ester","Miriam"],nomsM:["Yusuf","Ali","Ahmad","Fátima","Aixa"]}},
+ "Angleterre (Londres)":{route:"Londres|en,Winchester|en,Southampton|en,Bordeaux|oc,Dax|oc,Saint-Jean-Pied-de-Port|eu,Roncevaux|es,Pampelune|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
+  pop:{orig:"Anglais",lang:"en",rel:{catholique:98,juif:2},jewsUntil:1290,peau:{claire:100},chev:{blonds:25,châtains:30,bruns:30,roux:12,noirs:3},
+   nomsH:["John","William","Richard","Thomas","Walter"],nomsF:["Alice","Margery","Agnes","Joan"],nomsJ:["Aaron","Jacob","Elias","Licoricia","Belaset"]}},
+ "Rhénanie (Cologne)":{route:"Cologne|de,Aix-la-Chapelle|de,Trèves|de,Metz|fr,Reims|fr,Paris|fr,Tours|fr,Bordeaux|oc,Burgos|es,Saint-Jacques-de-Compostelle|es",
+  pop:{orig:"Rhénan",lang:"de",rel:{catholique:97,juif:3},peau:{claire:100},chev:{blonds:30,châtains:30,bruns:25,roux:12,noirs:3},
+   nomsH:["Heinrich","Konrad","Hermann","Gerhard","Dietrich"],nomsF:["Gertrud","Hildegard","Kunigunde","Mechthild"],nomsJ:["Meïr","Eliezer","Kalonymos","Dulcia","Rachel"]}},
+ "Portugal (Lisbonne)":{route:"Lisbonne|pt,Santarém|pt,Coimbra|pt,Porto|pt,Braga|pt,Barcelos|pt,Ponte de Lima|pt,Valença|pt,Tui|es,Saint-Jacques-de-Compostelle|es",
+  pop:{orig:"Portugais",lang:"pt",rel:{catholique:85,juif:8,musulman:7},peau:{claire:60,mate:38,noire:2},chev:{bruns:55,noirs:35,châtains:8,blonds:1,roux:1},
+   nomsH:["Afonso","Gonçalo","Martim","Vasco","Soeiro"],nomsF:["Teresa","Inês","Beatriz","Mor"],nomsJ:["Isaac","Judah","Abraão","Ester","Sol"],nomsM:["Mafamede","Ali","Abdalá","Fátima","Axa"]}}
+};
+/* Étrangers rares : n'ont rien à voir avec la région de départ */
+const FAR=[
+ {min:1300,orig:"Éthiopien",lang:"gez",rel:"orthodoxe",peau:"noire",chev:"noirs",nomsH:["Tewolde","Yohannes","Gebre"],nomsF:["Mariam","Seble"],why:"envoyé par un monastère d'Éthiopie pour voir les reliques de l'Occident"},
+ {orig:"Arménien",lang:"hy",rel:"orthodoxe",peau:"mate",chev:"noirs",nomsH:["Hovhannes","Grigor","Vardan"],nomsF:["Anahit","Mariam"],why:"marchand de soie qui a fait le vœu d'aller jusqu'au bout du monde chrétien"},
+ {min:1238,orig:"Maure de Grenade",lang:"ar",rel:"musulman",peau:"mate",chev:"noirs",nomsH:["Yusuf","Ibn Hasan","Tariq"],nomsF:["Zaynab","Aixa"],why:"traducteur payé par un évêque, tu dois accompagner un manuscrit jusqu'à Compostelle"},
+ {orig:"Norvégien",lang:"no",rel:"catholique",peau:"claire",chev:"roux",nomsH:["Sigurd","Eirik","Olaf"],nomsF:["Ragnhild","Ingrid"],why:"ancien marin qui a fait vœu de pèlerinage après avoir survécu à un naufrage"},
+ {orig:"Grec de Constantinople",lang:"gr",rel:"orthodoxe",peau:"mate",chev:"bruns",nomsH:["Theodoros","Nikephoros","Ioannes"],nomsF:["Eudokia","Theodora"],why:"lettré curieux de voir comment prient les Latins"},
+ {orig:"Juif de Mayence",lang:"de",rel:"juif",peau:"claire",chev:"châtains",nomsH:["Meïr","Eliezer","Kalonymos"],nomsF:["Dulcia","Rachel"],why:"médecin engagé pour soigner un riche pèlerin en route"}
+];
+const METIERS={H:{paysan:30,forgeron:10,moine:12,marchand:12,ménestrel:8,"chevalier déchu":6,charpentier:10,mendiant:6,clerc:6},F:{paysanne:35,tisserande:20,guérisseuse:12,veuve:15,religieuse:10,marchande:8}};
+const SIGNES={aucun:45,"sait lire":12,boiteux:8,"voix d'or":8,"très grand":10,"cicatrice au visage":9,borgne:5,"très fort":8};
+const TEMP={prudent:30,audacieux:25,pieux:25,rusé:20};
+const RAISONS={catholique:["accomplir un vœu fait à ta mère mourante","expier une faute que tu n'avoues à personne","demander la guérison de ton enfant malade","obéir à la pénitence imposée par ton curé"],
+ cathare:["fuir les inquisiteurs en se faisant passer pour un bon catholique","rejoindre des croyants réfugiés en Aragon"],
+ juif:["accompagner un convoi de marchandises jusqu'en Galice","rejoindre de la famille installée à León"],
+ musulman:["livrer un manuscrit pour un chanoine de Compostelle","racheter la liberté de ton cousin captif"]};
+
+/* ---------- BASE HISTORIQUE : [début, fin, lieu ou @zones, type, texte, (concerne)] ---------- */
+/* lieu = nom de ville du trajet ; @fr @oc @es @eu @it @nl = zones de langue ; @* = partout */
+const H=[
+ /* Ville par ville */
+ [1127,1127,"Bruges","revolte","Le comte de Flandre Charles le Bon vient d'être assassiné en pleine prière dans l'église Saint-Donatien ; la ville est en ébullition."],
+ [1302,1302,"Bruges","revolte","Aux Matines de Bruges, les artisans flamands massacrent la garnison française au petit matin."],
+ [1302,1302,"Bruges","bataille","Les milices de Bruges partent écraser la chevalerie française à Courtrai : on ramassera des centaines d'éperons d'or."],
+ [1436,1438,"Bruges","revolte","Bruges se soulève contre son duc, Philippe le Bon ; la ville est bloquée et affamée."],
+ [1340,1340,"Tournai","siege","Le roi d'Angleterre Édouard III assiège Tournai ; la ville tient, mais on y mange les chevaux."],
+ [1163,1163,"Paris","chantier","On pose la première pierre de la nouvelle cathédrale Notre-Dame."],
+ [1215,1231,"Paris","savoir","Maîtres et étudiants de la jeune université de Paris envahissent la montagne Sainte-Geneviève et se battent souvent avec les bourgeois."],
+ [1242,1242,"Paris","persecution","Sur ordre du roi, des charrettes de livres du Talmud sont brûlées en place de Grève.","juif"],
+ [1248,1248,"Paris","fete","Le roi Louis IX consacre la Sainte-Chapelle, construite pour abriter la couronne d'épines du Christ."],
+ [1314,1314,"Paris","execution","Le grand maître des Templiers, Jacques de Molay, est brûlé vif sur une île de la Seine. On dit qu'il a maudit le roi et le pape."],
+ [1358,1358,"Paris","revolte","Le prévôt des marchands Étienne Marcel tient Paris contre le dauphin ; les bourgeois portent des chaperons rouge et bleu."],
+ [1382,1382,"Paris","revolte","Révolte des Maillotins : armés de maillets de plomb, les Parisiens massacrent les collecteurs d'impôts."],
+ [1407,1407,"Paris","politique","Le duc Louis d'Orléans, frère du roi, vient d'être assassiné rue Vieille-du-Temple sur ordre du duc de Bourgogne."],
+ [1418,1418,"Paris","massacre","Les Bourguignons entrent dans Paris ; les partisans armagnacs sont massacrés dans les prisons."],
+ [1420,1436,"Paris","occupation","Paris est aux mains des Anglais et des Bourguignons ; les loups rôdent dans les faubourgs pendant les hivers de disette."],
+ [1428,1429,"Orléans","siege","Les Anglais assiègent Orléans ; on attend un miracle."],
+ [1429,1429,"Orléans","bataille","Une jeune paysanne lorraine, Jeanne, vient de délivrer la ville. Tout le monde ne parle que d'elle."],
+ [1145,1145,"Chartres","fete","Des foules de fidèles tirent elles-mêmes les charrettes de pierres pour bâtir les tours de la cathédrale, en chantant des psaumes."],
+ [1194,1194,"Chartres","incendie","Un terrible incendie ravage la cathédrale. Mais la tunique de la Vierge a été retrouvée intacte : un miracle !"],
+ [1195,1220,"Chartres","chantier","La nouvelle cathédrale de Chartres monte à toute vitesse ; les verriers y posent des vitraux bleus extraordinaires."],
+ [1360,1360,"Chartres","politique","Près de Chartres, à Brétigny, on signe une paix qui livre un tiers du royaume aux Anglais pour la rançon du roi Jean."],
+ [1194,1194,"Évreux","massacre","Jean sans Terre a fait massacrer la garnison française d'Évreux ; Philippe Auguste se venge en brûlant la ville."],
+ [1204,1204,"Rouen","siege","Philippe Auguste assiège Rouen. La Normandie, terre des rois d'Angleterre depuis Guillaume, va devenir française."],
+ [1382,1382,"Rouen","revolte","La Harelle : les Rouennais se révoltent contre les impôts et forcent un drapier à se faire « roi »."],
+ [1418,1419,"Rouen","siege","Le roi anglais Henri V assiège Rouen. La famine est atroce : on chasse les bouches inutiles hors des murs, où elles meurent dans les fossés."],
+ [1431,1431,"Rouen","execution","Jeanne d'Arc est jugée par un tribunal d'Église, puis brûlée vive place du Vieux-Marché."],
+ [1308,1308,"Tours","politique","Le roi Philippe le Bel réunit les États du royaume à Tours pour faire condamner les Templiers."],
+ [1100,1440,"Tours","fete","Des pèlerins de toute la chrétienté se pressent au tombeau de saint Martin, étape majeure vers Compostelle."],
+ [1152,1152,"Poitiers","politique","Aliénor d'Aquitaine, à peine séparée du roi de France, épouse Henri Plantagenêt à Poitiers."],
+ [1356,1356,"Poitiers","bataille","Près de Poitiers, l'armée du Prince Noir écrase la chevalerie française et capture le roi Jean le Bon."],
+ [1418,1436,"Poitiers","politique","Le parlement du roi Charles VII siège à Poitiers, Paris étant aux Anglais."],
+ [1429,1429,"Poitiers","savoir","Des théologiens interrogent pendant des semaines une jeune fille, Jeanne, qui dit entendre des voix."],
+ [1242,1242,"Saintes","bataille","Le roi Louis IX bat le roi d'Angleterre Henri III à Taillebourg, puis devant Saintes."],
+ [1152,1440,"Bordeaux","commerce","Bordeaux appartient aux rois d'Angleterre ; des centaines de navires y chargent le vin pour Londres."],
+ [1355,1355,"Bordeaux","guerre","Le Prince Noir part de Bordeaux pour une grande chevauchée de pillage jusqu'à Narbonne."],
+ [1367,1367,"Bordeaux","guerre","Le Prince Noir rassemble une armée pour aller rétablir Pierre le Cruel sur le trône de Castille."],
+ [1120,1120,"Vézelay","incendie","Un incendie ravage l'abbatiale de Vézelay pendant la fête de la Madeleine ; des centaines de pèlerins périssent."],
+ [1146,1146,"Vézelay","fete","Bernard de Clairvaux prêche la deuxième croisade devant une foule immense ; le roi Louis VII prend la croix."],
+ [1190,1190,"Vézelay","guerre","Philippe Auguste et Richard Cœur de Lion se retrouvent à Vézelay avant de partir en croisade."],
+ [1279,1290,"Vézelay","fete","On dit que les vraies reliques de Marie-Madeleine ont été découvertes en Provence ; Vézelay se vide de ses pèlerins."],
+ [1195,1260,"Bourges","chantier","On bâtit la grande cathédrale Saint-Étienne de Bourges."],
+ [1422,1436,"Bourges","politique","On se moque du « petit roi de Bourges » : Charles VII y tient sa cour, sans Paris ni Reims."],
+ [1438,1438,"Bourges","politique","Le roi signe à Bourges la Pragmatique Sanction, qui limite le pouvoir du pape sur l'Église de France."],
+ [1199,1199,"Limoges","guerre","Le roi Richard Cœur de Lion assiège le château de Châlus, tout près ; un carreau d'arbalète vient de le blesser."],
+ [1150,1300,"Limoges","commerce","Les émailleurs de Limoges vendent leurs coffrets bleus et dorés à toutes les églises d'Europe."],
+ [1370,1370,"Limoges","massacre","Le Prince Noir, malade, porté en litière, reprend Limoges et en fait massacrer les habitants."],
+ [1360,1369,"Périgueux","occupation","Le traité de Brétigny a livré Périgueux aux Anglais ; les habitants enragent."],
+ [1209,1209,"@oc","massacre","La croisade contre les cathares vient de commencer : à Béziers, toute la ville a été massacrée, catholiques comme hérétiques."],
+ [1211,1211,"Toulouse","siege","Simon de Montfort assiège Toulouse une première fois ; la ville tient."],
+ [1213,1213,"Muret","bataille","La bataille de Muret : le roi Pierre II d'Aragon, venu défendre Toulouse, est tué face à Simon de Montfort."],
+ [1218,1218,"Toulouse","siege","Pendant le siège de Toulouse, Simon de Montfort vient d'être tué par une pierre lancée, dit-on, par des femmes de la ville."],
+ [1229,1229,"Toulouse","politique","Le comte Raimond VII se soumet au roi ; une université est fondée à Toulouse pour lutter contre l'hérésie."],
+ [1233,1260,"Toulouse","persecution","Les inquisiteurs dominicains de Toulouse convoquent les suspects ; on déterre même des morts pour brûler leurs os.","cathare"],
+ [1235,1235,"Toulouse","revolte","Les consuls de Toulouse chassent les frères dominicains de la ville."],
+ [1244,1244,"Toulouse","execution","On apprend la chute de Montségur : plus de deux cents cathares ont été brûlés au pied du château."],
+ [1271,1271,"Toulouse","politique","Le comte Alphonse est mort sans enfant : le comté de Toulouse passe au roi de France."],
+ [1320,1320,"Toulouse","massacre","Des bandes de Pastoureaux, jeunes bergers soi-disant en croisade, massacrent les juifs de Toulouse et de Verdun-sur-Garonne.","juif"],
+ [1323,1323,"Toulouse","fete","Sept poètes de Toulouse créent un concours de poésie en langue d'oc : la violette d'or récompensera le meilleur poème."],
+ [1100,1440,"Roncevaux","legende","Au col, un berger raconte la mort de Roland, neveu de Charlemagne, qui sonna du cor jusqu'à s'en briser les veines."],
+ [1130,1440,"Roncevaux","fete","L'hôpital des chanoines de Roncevaux accueille les pèlerins ; une cloche sonne dans le brouillard pour guider les égarés."],
+ [1367,1367,"Roncevaux","guerre","En plein hiver, l'armée du Prince Noir franchit le col de Roncevaux dans la neige pour aller combattre en Castille."],
+ [1234,1234,"Pampelune","politique","Un Français, Thibaut de Champagne, poète et chansonnier, devient roi de Navarre."],
+ [1276,1276,"Pampelune","massacre","Guerre de la Navarrerie : des troupes françaises rasent le quartier de la Navarrerie à Pampelune."],
+ [1187,1187,"Burgos","fete","Le roi Alphonse VIII fonde le monastère royal de Las Huelgas, pour les filles de la haute noblesse."],
+ [1221,1260,"Burgos","chantier","On bâtit à Burgos une immense cathédrale à la manière des Français."],
+ [1366,1366,"Burgos","politique","Henri de Trastamare se fait couronner roi de Castille à Burgos, contre son demi-frère Pierre le Cruel."],
+ [1188,1188,"León","politique","Le roi Alphonse IX réunit à León des nobles, des évêques… et des représentants des villes : du jamais vu."],
+ [1230,1230,"León","politique","Ferdinand III réunit pour toujours les couronnes de Castille et de León."],
+ [1255,1302,"León","chantier","On élève à León une cathédrale de verre et de lumière."],
+ [1111,1117,"Sahagún","revolte","Les bourgeois de Sahagún se révoltent contre la puissante abbaye qui les écrase de taxes."],
+ [1178,1312,"Ponferrada","fete","Les chevaliers du Temple tiennent Ponferrada et protègent les pèlerins du pont de fer."],
+ [1312,1312,"Ponferrada","politique","L'ordre du Temple vient d'être aboli par le pape ; les Templiers de Ponferrada quittent leur château."],
+ [1208,1240,"Palencia","savoir","L'évêque de Palencia a fondé le premier studium d'Espagne : on y étudie la théologie et les arts."],
+ [1412,1412,"Valladolid","persecution","Les lois de Valladolid obligent juifs et musulmans à vivre dans des quartiers clos et à porter des signes distinctifs.","juif|musulman"],
+ [1085,1180,"Tolède","savoir","À Tolède, savants chrétiens, juifs et musulmans traduisent en latin les livres arabes de médecine, d'astronomie et de philosophie."],
+ [1195,1195,"Tolède","guerre","Panique à Tolède : l'armée castillane vient d'être écrasée par les Almohades à Alarcos."],
+ [1212,1212,"Tolède","guerre","Des croisés de toute l'Europe se rassemblent à Tolède avant la bataille de Las Navas de Tolosa."],
+ [1226,1300,"Tolède","chantier","On bâtit la cathédrale de Tolède sur l'ancienne grande mosquée."],
+ [1252,1284,"Tolède","savoir","Le roi Alphonse X le Sage fait écrire en castillan des livres d'astronomie, de lois et des chants à la Vierge."],
+ [1391,1391,"Tolède","massacre","Des émeutes ravagent les quartiers juifs de Castille ; à Tolède, des synagogues sont pillées et des familles forcées au baptême.","juif"],
+ [1117,1117,"Saint-Jacques-de-Compostelle","revolte","Les bourgeois de Compostelle se révoltent contre l'archevêque Gelmírez et la reine Urraca, qui doit fuir à moitié dévêtue."],
+ [1140,1180,"Saint-Jacques-de-Compostelle","savoir","Les chanoines montrent un livre, le Codex Calixtinus, qui décrit les chemins vers Compostelle et leurs dangers."],
+ [1188,1188,"Saint-Jacques-de-Compostelle","chantier","Maître Mathieu achève le Portique de la Gloire, peuplé de prophètes souriants."],
+ [1211,1211,"Saint-Jacques-de-Compostelle","fete","La cathédrale de Compostelle est enfin consacrée devant le roi Alphonse IX."],
+ [1143,1155,"Rome","revolte","Les Romains ont proclamé une commune et chassé le pape ; le moine Arnaud de Brescia prêche contre la richesse de l'Église."],
+ [1300,1300,"Rome","fete","Le pape Boniface VIII proclame le premier Jubilé : des foules immenses viennent gagner l'indulgence."],
+ [1309,1377,"Rome","occupation","Le pape vit à Avignon. Rome est à moitié en ruine, livrée aux guerres des familles Orsini et Colonna."],
+ [1347,1347,"Rome","revolte","Un fils d'aubergiste, Cola di Rienzo, prend le pouvoir à Rome et veut faire renaître la République romaine."],
+ [1350,1350,"Rome","fete","Jubilé de 1350 : malgré la peste, des pèlerins de toute l'Europe affluent à Rome."],
+ [1377,1377,"Rome","fete","Le pape Grégoire XI revient enfin à Rome, poussé par une femme de Sienne, Catherine."],
+ [1260,1260,"Sienne","bataille","Sienne écrase Florence à la bataille de Montaperti ; l'Arbia coule rouge de sang."],
+ [1311,1311,"Sienne","fete","Toute la ville porte en procession jusqu'à la cathédrale la grande Vierge en majesté peinte par Duccio."],
+ [1338,1339,"Sienne","chantier","Le peintre Lorenzetti couvre les murs du palais public des fresques du Bon et du Mauvais Gouvernement."],
+ [1348,1348,"Sienne","epidemie","La peste tue la moitié de Sienne ; le chantier de la cathédrale géante est abandonné."],
+ [1360,1380,"Sienne","fete","Une fille de teinturier, Catherine, soigne les malades et écrit aux papes et aux rois."],
+ [1100,1440,"Lucques","fete","Les pèlerins viennent vénérer le Volto Santo, un grand crucifix de bois sculpté, dit-on, par Nicodème lui-même."],
+ [1314,1328,"Lucques","guerre","Le condottiere Castruccio Castracani tient Lucques d'une main de fer et fait trembler Florence."],
+ [1284,1284,"Gênes","bataille","Gênes revient triomphante de la Meloria : la flotte de Pise est anéantie, des milliers de prisonniers pisans croupissent en ville."],
+ [1298,1299,"Gênes","savoir","Dans une prison de Gênes, un marchand vénitien, Marco Polo, dicte à son compagnon de cellule le récit de ses voyages en Chine."],
+ [1339,1339,"Gênes","politique","Le peuple de Gênes élit son premier doge, Simone Boccanegra."],
+ [1347,1348,"Gênes","epidemie","Des galères venues de Caffa, en mer Noire, apportent la peste. Gênes les chasse, mais trop tard."],
+ [1178,1178,"Arles","fete","L'empereur Frédéric Barberousse est couronné roi d'Arles dans l'église Saint-Trophime."],
+ [1309,1377,"Arles","politique","Le pape s'est installé tout près, à Avignon ; la région grouille de clercs, de banquiers et de courtisans."],
+ [1204,1208,"Montpellier","politique","Marie de Montpellier a épousé le roi d'Aragon ; leur fils Jacques naît en 1208. Il deviendra le Conquérant."],
+ [1220,1440,"Montpellier","savoir","L'école de médecine de Montpellier attire des étudiants de toute l'Europe ; des maîtres juifs et arabes y ont transmis leur savoir."],
+ [1349,1349,"Montpellier","politique","Le roi de Majorque vend Montpellier au roi de France."],
+
+ /* Grands événements par région */
+ [1146,1148,"@fr@oc","guerre","On prêche partout la deuxième croisade ; des seigneurs vendent leurs terres pour partir à Jérusalem."],
+ [1187,1189,"@*","guerre","Une terrible nouvelle traverse la chrétienté : Saladin a pris Jérusalem."],
+ [1188,1189,"@fr","impot","Le roi lève la « dîme saladine » sur tous ceux qui ne partent pas en croisade."],
+ [1212,1212,"@fr@nl","fete","Des milliers d'enfants et de pauvres partent en « croisade » derrière un jeune berger, persuadés que la mer s'ouvrira devant eux."],
+ [1215,1225,"@*","fete","Depuis le grand concile de Latran, chaque chrétien doit se confesser et communier au moins une fois par an."],
+ [1226,1226,"@oc","guerre","Le roi Louis VIII descend en personne écraser le Languedoc."],
+ [1248,1250,"@fr@oc","guerre","Le roi Louis IX est parti en croisade par Aigues-Mortes ; on apprend qu'il est prisonnier en Égypte."],
+ [1251,1251,"@fr","revolte","Les Pastoureaux, bandes de bergers menées par le « Maître de Hongrie », parcourent le royaume et attaquent les clercs."],
+ [1270,1270,"@fr@oc","politique","Le roi Louis IX est mort de maladie devant Tunis ; son corps est rapporté à travers l'Italie et la France."],
+ [1291,1292,"@*","guerre","Acre, dernière ville des croisés en Terre sainte, est tombée."],
+ [1297,1297,"@fr","fete","Le pape a fait de l'ancien roi Louis IX un saint : on fête Saint Louis dans toutes les églises."],
+ [1306,1306,"@fr@oc","persecution","Le roi Philippe le Bel expulse tous les juifs du royaume et confisque leurs biens.","juif"],
+ [1307,1307,"@fr@oc","arrestation","Le même jour, à l'aube, tous les Templiers du royaume ont été arrêtés sur ordre du roi."],
+ [1315,1317,"@fr@nl@oc","famine","Des pluies sans fin ont pourri les récoltes : c'est la grande famine. On mange de l'herbe et des racines."],
+ [1321,1321,"@fr@oc","persecution","On accuse les lépreux d'empoisonner les puits ; on en brûle dans plusieurs villes."],
+ [1323,1328,"@nl","revolte","Les paysans de Flandre maritime se révoltent contre le comte et les nobles."],
+ [1337,1340,"@fr@oc","guerre","Le roi d'Angleterre réclame la couronne de France : la guerre commence."],
+ [1346,1346,"@fr@nl","bataille","Nouvelle terrible : à Crécy, les archers anglais ont massacré la fleur de la chevalerie française."],
+ [1347,1350,"@*","epidemie","La grande mortalité : la peste noire tue un habitant sur trois. Les morts s'entassent dans des fosses."],
+ [1349,1349,"@nl@fr","fete","Des processions de flagellants traversent le pays en se fouettant jusqu'au sang pour apaiser la colère de Dieu."],
+ [1349,1349,"@nl@fr","massacre","Accusés d'avoir répandu la peste, des juifs sont massacrés dans plusieurs villes.","juif"],
+ [1358,1358,"@fr","revolte","La Jacquerie : les paysans du Beauvaisis brûlent les châteaux ; la répression des nobles est effroyable."],
+ [1360,1369,"@fr@oc","guerre","Les Grandes Compagnies, soldats sans solde, pillent les campagnes et rançonnent les villages."],
+ [1366,1369,"@es","guerre","Guerre civile en Castille : Pierre le Cruel contre son demi-frère Henri, soutenu par Du Guesclin et ses routiers."],
+ [1378,1417,"@*","politique","Grand Schisme : il y a deux papes, l'un à Rome, l'autre à Avignon, et chacun excommunie l'autre."],
+ [1382,1382,"@nl","bataille","À Roosebeke, l'armée du roi de France écrase les Gantois de Philippe van Artevelde."],
+ [1392,1392,"@fr","politique","Le roi Charles VI est devenu fou dans la forêt du Mans ; il a tué plusieurs de ses compagnons."],
+ [1394,1394,"@fr","persecution","Le roi expulse à nouveau, et cette fois pour toujours, les juifs du royaume.","juif"],
+ [1407,1435,"@fr","guerre","Armagnacs et Bourguignons se déchirent ; chaque village craint les deux partis."],
+ [1415,1415,"@fr@nl","bataille","Désastre à Azincourt : des milliers de chevaliers français sont tombés dans la boue."],
+ [1420,1420,"@fr","politique","Par le traité de Troyes, le roi fou déshérite son fils : le roi d'Angleterre sera roi de France."],
+ [1429,1429,"@fr@oc","fete","Charles VII vient d'être sacré à Reims, conduit par Jeanne la Pucelle."],
+ [1435,1435,"@fr","politique","Paix d'Arras : le duc de Bourgogne se réconcilie avec le roi de France."],
+ [1176,1176,"@it","bataille","À Legnano, les communes lombardes ont battu l'empereur Barberousse."],
+ [1200,1300,"@it","guerre","Guelfes contre Gibelins : partisans du pape et de l'empereur s'entretuent de ville en ville."],
+ [1252,1260,"@it","commerce","Florence frappe le florin d'or, la monnaie que tous les marchands veulent."],
+ [1282,1282,"@it","revolte","Les Vêpres siciliennes : à Palerme, le peuple a massacré les Français de Charles d'Anjou."],
+ [1321,1321,"@it","savoir","Le poète Dante Alighieri est mort en exil à Ravenne ; on récite déjà sa Comédie."],
+ [1343,1346,"@it","commerce","Faillite des grandes banques florentines des Bardi et des Peruzzi : le roi d'Angleterre ne les a jamais remboursées."],
+ [1378,1378,"@it","revolte","À Florence, les cardeurs de laine, les Ciompi, prennent le palais de la Seigneurie."],
+ [1195,1195,"@es","bataille","Les Almohades ont écrasé l'armée castillane à Alarcos."],
+ [1212,1212,"@es@eu","bataille","Grande victoire à Las Navas de Tolosa : les rois chrétiens ont brisé l'armée almohade."],
+ [1236,1236,"@es","guerre","Ferdinand III a pris Cordoue ; les cloches de Compostelle, volées jadis par Almanzor, reviennent à dos de musulmans."],
+ [1248,1248,"@es","guerre","Séville est tombée aux mains de Ferdinand III après un long siège."],
+ [1340,1340,"@es","bataille","Victoire du Salado : Castillans et Portugais ont battu les Mérinides venus du Maroc."],
+ [1350,1350,"@es","epidemie","Le roi Alphonse XI vient de mourir de la peste au siège de Gibraltar."],
+ [1411,1412,"@es","fete","Le prédicateur Vincent Ferrier parcourt la Castille ; il exige qu'on sépare juifs et chrétiens, et des foules le suivent."],
+ /* ===== Ajouts : petites étapes ===== */
+ [1410,1418,"Lectoure","politique","Le comte Bernard VII d'Armagnac, maître de Lectoure, dirige le parti des Armagnacs contre les Bourguignons."],
+ [1418,1418,"Auch","massacre","Terrible nouvelle venue de Paris : le comte d'Armagnac a été massacré par les Bourguignons. Toute la Gascogne est en deuil."],
+ [1100,1440,"Auch","fete","L'archevêque d'Auch, premier prélat de Gascogne, bénit les pèlerins qui partent vers les Pyrénées."],
+ [1190,1250,"Saint-Jean-Pied-de-Port","chantier","Le roi de Navarre fait bâtir une ville neuve fortifiée au pied des montagnes, dernière étape avant le grand col."],
+ [1355,1355,"Muret","guerre","L'armée du Prince Noir passe la Garonne à gué juste en amont de Toulouse et ravage les villages alentour."],
+ [1355,1355,"Toulouse","siege","Les Toulousains ferment leurs portes : le Prince Noir passe sous leurs murs sans oser attaquer la ville."],
+ [1215,1216,"Toulouse","fete","Un chanoine castillan, Dominique, fonde à Toulouse un ordre de frères prêcheurs pour convertir les hérétiques."],
+ [1152,1200,"Toulouse","politique","Les bourgeois de Toulouse élisent leurs consuls, les capitouls, qui tiennent tête au comte lui-même."],
+ [1119,1119,"Évreux","incendie","Le roi d'Angleterre Henri Ier a fait brûler Évreux, cathédrale comprise, pour en déloger ses ennemis."],
+ [1196,1198,"Rouen","chantier","Richard Cœur de Lion fait bâtir en un temps record Château-Gaillard, sur la Seine, pour protéger Rouen."],
+ [1203,1204,"Rouen","siege","Philippe Auguste assiège Château-Gaillard ; ses soldats finissent par entrer… par les latrines."],
+ [1356,1356,"Rouen","arrestation","En plein banquet au château de Rouen, le roi Jean le Bon fait arrêter Charles le Mauvais, roi de Navarre, et décapiter ses amis."],
+ [1419,1440,"Rouen","occupation","Rouen est anglaise ; les soldats d'Henri V tiennent les portes et les marchés."],
+ [1260,1260,"Chartres","fete","La cathédrale de Chartres est solennellement consacrée en présence du roi Louis IX."],
+ [1432,1432,"Chartres","guerre","Des soldats français déguisés en marchands de sel ont pris Chartres aux Anglo-Bourguignons par ruse."],
+ [1189,1189,"Tours","politique","Le roi Henri II Plantagenêt vient de mourir à Chinon, tout près, trahi par ses propres fils."],
+ [1205,1440,"Tours","commerce","Partout on compte en deniers tournois, la monnaie frappée à Tours que le roi a imposée."],
+ [1100,1126,"Poitiers","savoir","Le duc d'Aquitaine Guillaume IX, le premier des troubadours, compose des chansons d'amour… et d'autres très grivoises."],
+ [1372,1372,"Poitiers","guerre","Du Guesclin reprend Poitiers aux Anglais ; les bourgeois lui ont ouvert les portes."],
+ [1431,1432,"Poitiers","savoir","Le roi Charles VII fonde une université à Poitiers."],
+ [1100,1440,"Saintes","fete","Les pèlerins s'arrêtent prier au tombeau de saint Eutrope, premier évêque de Saintes."],
+ [1137,1137,"Bordeaux","fete","La jeune duchesse Aliénor, quinze ans, épouse dans la cathédrale de Bordeaux le futur roi de France Louis VII."],
+ [1362,1372,"Bordeaux","politique","Le Prince Noir tient à Bordeaux une cour fastueuse : c'est la capitale de sa principauté d'Aquitaine."],
+ [1367,1367,"Bordeaux","fete","Un fils est né au Prince Noir à Bordeaux : on l'appelle Richard. Il sera roi d'Angleterre."],
+ [1190,1202,"Paris","chantier","Philippe Auguste entoure Paris d'une grande muraille et fait bâtir la forteresse du Louvre."],
+ [1257,1257,"Paris","savoir","Le chapelain du roi, Robert de Sorbon, fonde un collège pour les étudiants pauvres en théologie."],
+ [1360,1360,"Paris","commerce","Une nouvelle pièce d'or est frappée pour payer la rançon du roi : on l'appelle le franc."],
+ [1370,1383,"Paris","chantier","On bâtit à la porte Saint-Antoine une forteresse, la Bastille."],
+ [1393,1393,"Paris","fete","Au bal des Ardents, des danseurs déguisés en hommes sauvages ont pris feu ; le roi n'a été sauvé que de justesse."],
+ [1431,1431,"Paris","fete","Le jeune Henri VI d'Angleterre est couronné roi de France à Notre-Dame. Les Parisiens trouvent le festin bien maigre."],
+ [1437,1437,"Paris","fete","Le roi Charles VII fait son entrée solennelle dans Paris reconquis."],
+ [1109,1440,"Paris","commerce","C'est la foire du Lendit, entre Paris et Saint-Denis : marchands, parchemins, chevaux et étudiants chahuteurs."],
+ [1306,1306,"Orléans","savoir","Le pape reconnaît l'université d'Orléans ; on y enseigne le droit romain."],
+ [1214,1214,"Tournai","bataille","À Bouvines, à quelques lieues, Philippe Auguste vient de battre l'empereur Otton et le comte de Flandre."],
+ [1349,1349,"Tournai","fete","Des centaines de flagellants arrivent à Tournai, torse nu, en se fouettant avec des lanières à pointes de fer."],
+ [1280,1280,"Bruges","incendie","Le beffroi de Bruges a brûlé, et avec lui les chartes et les privilèges de la ville."],
+ [1300,1440,"Bruges","commerce","Les marchands italiens se réunissent devant la maison de la famille Van der Beurse pour échanger lettres de change et nouvelles."],
+ [1430,1430,"Bruges","fete","Pour ses noces, le duc Philippe le Bon fonde à Bruges l'ordre de la Toison d'or."],
+ [1432,1440,"Bruges","savoir","Un peintre du duc, Jan van Eyck, peint à l'huile des portraits si vrais qu'on croirait les gens vivants."],
+ [1152,1155,"Vézelay","revolte","Les bourgeois de Vézelay se révoltent contre l'abbé et proclament une commune."],
+ [1166,1166,"Vézelay","politique","L'archevêque Thomas Becket, exilé, excommunie depuis la chaire de Vézelay les conseillers du roi d'Angleterre."],
+ [1100,1440,"Nevers","peage","Au pont de la Loire, à Nevers, le comte fait payer un droit de passage à chaque voyageur et chaque bête."],
+ [1101,1101,"Bourges","politique","Le vicomte de Bourges vend sa ville au roi de France pour payer son départ en croisade."],
+ [1367,1416,"Bourges","savoir","Le duc Jean de Berry, collectionneur fou de joyaux et de livres, fait peindre les plus beaux manuscrits du monde."],
+ [1183,1183,"Limoges","siege","Le roi Henri II assiège Limoges, où s'est retranché son fils révolté, Henri le Jeune."],
+ [1240,1240,"Périgueux","politique","La vieille Cité et le bourg du Puy-Saint-Front s'unissent enfin pour former une seule ville."],
+ [1141,1160,"Mont-de-Marsan","chantier","Le vicomte de Marsan fonde une ville neuve au confluent de deux rivières."],
+ [1343,1391,"Mont-de-Marsan","politique","Gaston Fébus, comte de Foix et vicomte de Marsan, grand chasseur et poète, gouverne en prince presque indépendant."],
+ [1349,1387,"Pampelune","politique","Charles le Mauvais règne sur la Navarre ; on le dit capable de toutes les trahisons."],
+ [1423,1423,"Pampelune","politique","Le roi Charles III le Noble réunit enfin les trois bourgs rivaux de Pampelune en une seule ville."],
+ [1100,1300,"Pampelune","danger","Au bord d'une rivière salée, des hommes attendent, couteau à la main, que les chevaux des pèlerins boivent l'eau empoisonnée pour les écorcher."],
+ [1195,1440,"Burgos","fete","L'Hôpital du Roi, fondé par Alphonse VIII, nourrit et soigne gratuitement les pèlerins."],
+ [1217,1217,"Valladolid","politique","La reine Bérengère renonce au trône en faveur de son fils Ferdinand, proclamé roi de Castille à Valladolid."],
+ [1346,1346,"Valladolid","savoir","Le pape reconnaît l'université de Valladolid."],
+ [1100,1440,"Ségovie","legende","Les Ségoviens racontent que leur grand aqueduc romain a été bâti en une nuit par le diable."],
+ [1100,1200,"Ávila","chantier","Ávila s'entoure d'une muraille de granit hérissée de quatre-vingts tours."],
+ [1100,1440,"Astorga","commerce","Des muletiers chargés de poisson salé et d'étoffes descendent vers la Meseta par les cols de León."],
+ [1100,1440,"León","fete","Au monastère Saint-Isidore, les tombeaux des rois de León dorment sous des fresques aux couleurs éclatantes."],
+ [1180,1205,"Tolède","chantier","On bâtit une synagogue aux arcs blancs en fer à cheval, à la manière des mosquées."],
+ [1357,1357,"Tolède","chantier","Samuel ha-Levi, trésorier du roi Pierre, fait bâtir une magnifique synagogue à Tolède."],
+ [1120,1120,"Saint-Jacques-de-Compostelle","fete","Le pape fait de Compostelle un archevêché : la ville rivalise désormais avec Tolède."],
+ [1320,1320,"Saint-Jacques-de-Compostelle","massacre","L'archevêque Bérenger, assiégé par les bourgeois et les nobles, fait assassiner leurs chefs venus négocier."],
+ [1386,1386,"Saint-Jacques-de-Compostelle","guerre","Le duc de Lancastre, qui réclame la couronne de Castille, entre à Compostelle avec une armée anglaise."],
+ [1100,1440,"Saint-Jacques-de-Compostelle","commerce","Sur le parvis, changeurs, vendeurs de coquilles et de cierges se disputent les pèlerins à grands cris."],
+ [1167,1167,"Rome","epidemie","Barberousse a pris Rome, mais une épidémie foudroyante décime son armée en quelques jours."],
+ [1220,1220,"Rome","fete","Le jeune Frédéric II est couronné empereur à Saint-Pierre."],
+ [1303,1303,"Rome","arrestation","À Anagni, près de Rome, les hommes du roi de France ont arrêté et humilié le vieux pape Boniface VIII."],
+ [1328,1328,"Rome","politique","Louis de Bavière se fait couronner empereur à Rome… par un représentant du peuple romain."],
+ [1341,1341,"Rome","fete","Le poète Pétrarque est couronné de laurier au Capitole."],
+ [1413,1413,"Rome","guerre","Le roi Ladislas de Naples a pris et pillé Rome."],
+ [1420,1420,"Rome","fete","Le pape Martin V rentre dans une Rome en ruine, où les bêtes paissent entre les colonnes antiques."],
+ [1433,1433,"Rome","fete","L'empereur Sigismond est couronné à Saint-Pierre."],
+ [1355,1355,"Sienne","revolte","Le gouvernement des Neuf, qui dirigeait Sienne depuis soixante ans, est renversé."],
+ [1425,1427,"Sienne","fete","Sur la place du Campo, frère Bernardin prêche devant des milliers de gens et fait brûler les dés et les fards."],
+ [1342,1369,"Lucques","occupation","Lucques est soumise à sa vieille ennemie, Pise."],
+ [1369,1369,"Lucques","fete","L'empereur rend à Lucques sa liberté : toute la ville fait la fête."],
+ [1250,1440,"Lucques","commerce","Les tisserands de Lucques fabriquent les plus belles soieries d'Europe."],
+ [1400,1430,"Lucques","politique","Paolo Guinigi gouverne Lucques en seigneur ; il fait sculpter un tombeau de marbre pour sa jeune épouse Ilaria."],
+ [1147,1148,"Gênes","guerre","La flotte génoise revient de la conquête d'Almería en Espagne, chargée de butin."],
+ [1261,1261,"Gênes","commerce","Gênes signe un traité avec l'empereur de Byzance : la mer Noire s'ouvre à ses marchands."],
+ [1291,1291,"Gênes","savoir","Les frères Vivaldi sont partis de Gênes avec deux galères pour atteindre l'Inde par l'Océan. On ne les reverra jamais."],
+ [1380,1380,"Gênes","bataille","Défaite à Chioggia : la flotte génoise a été prise au piège par les Vénitiens."],
+ [1396,1409,"Gênes","occupation","Lasse de ses guerres internes, Gênes s'est donnée au roi de France."],
+ [1150,1200,"Arles","chantier","Les sculpteurs achèvent le cloître de Saint-Trophime."],
+ [1100,1440,"Arles","legende","Dans la nécropole des Alyscamps, on montre aux pèlerins les tombeaux des preux de Charlemagne."],
+ [1251,1251,"Arles","politique","Arles se soumet à Charles d'Anjou, frère du roi de France."],
+ [1217,1440,"Arles","commerce","Toute la Méditerranée se retrouve à la foire de Beaucaire, sur le Rhône, chaque été pour la Sainte-Madeleine."],
+ [1141,1143,"Montpellier","revolte","Les habitants de Montpellier ont chassé leur seigneur Guilhem VI."],
+ [1316,1320,"Montpellier","savoir","Un jeune Toscan, Pétrarque, étudie le droit à Montpellier… et préfère la poésie."],
+ [1258,1258,"Montpellier","politique","Par le traité de Corbeil, le roi d'Aragon renonce à ses terres du Languedoc, sauf Montpellier."],
+
+ /* ===== Ajouts : grands événements par région ===== */
+ [1144,1145,"@*","guerre","La ville chrétienne d'Édesse, en Orient, est tombée aux mains des musulmans."],
+ [1190,1190,"@*","politique","L'empereur Frédéric Barberousse s'est noyé dans une rivière d'Asie Mineure, en route pour la croisade."],
+ [1204,1205,"@*","guerre","Les croisés ont pris et pillé Constantinople, la ville chrétienne la plus riche du monde."],
+ [1241,1242,"@*","guerre","On dit que des cavaliers venus du bout du monde, les Tartares, ont dévasté la Pologne et la Hongrie."],
+ [1312,1312,"@*","politique","Au concile de Vienne, le pape a aboli l'ordre du Temple."],
+ [1414,1418,"@*","politique","Un grand concile se tient à Constance pour mettre fin au schisme."],
+ [1415,1415,"@*","execution","À Constance, le prédicateur de Bohême Jean Hus a été brûlé comme hérétique."],
+ [1202,1204,"@fr","guerre","Le roi a confisqué toutes les terres françaises de Jean sans Terre ; la guerre fait rage en Normandie et en Anjou."],
+ [1214,1214,"@fr@nl","bataille","Victoire de Bouvines : les cloches sonnent dans tout le royaume."],
+ [1226,1234,"@fr","politique","La reine Blanche de Castille gouverne le royaume au nom de son fils, le jeune Louis."],
+ [1259,1259,"@fr","politique","Par le traité de Paris, le roi d'Angleterre devient vassal du roi de France pour la Guyenne."],
+ [1285,1285,"@fr@oc","guerre","Le roi Philippe III mène une croisade contre l'Aragon ; il meurt de la fièvre à Perpignan."],
+ [1328,1328,"@fr@nl","bataille","À Cassel, le roi Philippe VI écrase les paysans révoltés de Flandre maritime."],
+ [1340,1340,"@fr@nl","bataille","Désastre naval à L'Écluse : la flotte française est anéantie par les Anglais."],
+ [1347,1347,"@fr","guerre","Après un an de siège, Calais est tombée ; six bourgeois ont offert leur vie au roi d'Angleterre."],
+ [1364,1364,"@fr","bataille","À Cocherel, un chevalier breton, Bertrand du Guesclin, a battu les troupes du roi de Navarre."],
+ [1380,1380,"@fr@oc","politique","Le connétable Du Guesclin est mort pendant un siège en Gévaudan."],
+ [1396,1396,"@fr@nl","bataille","Désastre à Nicopolis : la croisade bourguignonne a été écrasée par les Turcs."],
+ [1419,1419,"@fr@nl","politique","Le duc de Bourgogne Jean sans Peur a été assassiné sur le pont de Montereau, sous les yeux du dauphin."],
+ [1240,1240,"@oc","guerre","Le jeune Trencavel tente de reprendre Carcassonne aux Français ; le siège échoue."],
+ [1242,1242,"@oc","massacre","À Avignonet, des chevaliers descendus de Montségur ont massacré les inquisiteurs dans leur sommeil."],
+ [1318,1325,"@oc","persecution","L'évêque de Pamiers, Jacques Fournier, interroge un à un les villageois de Montaillou soupçonnés d'hérésie.","cathare"],
+ [1321,1321,"@oc","execution","Le dernier parfait cathare connu, Guillaume Bélibaste, est brûlé à Villerouge."],
+ [1378,1384,"@oc","revolte","Les Tuchins, paysans révoltés contre les impôts, tiennent les bois du Languedoc."],
+ [1150,1300,"@nl","commerce","Les drapiers flamands partent vendre leurs draps aux grandes foires de Champagne."],
+ [1214,1227,"@nl","politique","Le comte de Flandre, Ferrand, est prisonnier au Louvre depuis Bouvines ; on chante « Ferrand ferré »."],
+ [1297,1297,"@nl","guerre","Le roi Philippe le Bel envahit la Flandre."],
+ [1338,1345,"@nl","politique","À Gand, le marchand Jacob van Artevelde dirige la Flandre et s'allie aux Anglais pour sauver le commerce de la laine."],
+ [1369,1369,"@nl","fete","L'héritière de Flandre, Marguerite, épouse le duc de Bourgogne Philippe le Hardi."],
+ [1379,1385,"@nl","revolte","Gand s'est révoltée contre son comte ; la guerre ravage la Flandre."],
+ [1118,1118,"@es","guerre","Le roi d'Aragon Alphonse le Batailleur a pris Saragosse."],
+ [1147,1147,"@es","guerre","Almería est tombée, prise par les Castillans aidés des flottes de Gênes et de Pise."],
+ [1158,1170,"@es","fete","Des chevaliers-moines fondent des ordres pour défendre la frontière : Calatrava, puis Santiago, qui protège les pèlerins."],
+ [1229,1238,"@es","guerre","Le roi d'Aragon Jacques le Conquérant prend Majorque, puis Valence."],
+ [1264,1266,"@es","revolte","Les musulmans soumis d'Andalousie et de Murcie se soulèvent contre la Castille."],
+ [1295,1301,"@es","politique","La reine Marie de Molina gouverne la Castille pour son fils enfant, entourée de nobles avides."],
+ [1369,1369,"@es","execution","À Montiel, Henri de Trastamare a tué de sa main son demi-frère, le roi Pierre le Cruel."],
+ [1385,1385,"@es","bataille","Désastre à Aljubarrota : l'armée castillane a été écrasée par les Portugais."],
+ [1410,1410,"@es","guerre","L'infant Ferdinand a pris Antequera aux Maures de Grenade."],
+ [1412,1412,"@es","politique","Au compromis de Caspe, des juges ont choisi Ferdinand de Castille comme roi d'Aragon."],
+ [1162,1162,"@it","guerre","L'empereur Barberousse a rasé Milan et fait semer du sel, dit-on, sur ses ruines."],
+ [1209,1226,"@it","fete","Un fils de marchand d'Assise, François, vit pauvre comme le Christ et prêche aux oiseaux."],
+ [1250,1250,"@it","politique","L'empereur Frédéric II est mort ; le pape l'appelait l'Antéchrist."],
+ [1268,1268,"@it","execution","Le jeune Conradin, dernier des Hohenstaufen, a été décapité à Naples sur ordre de Charles d'Anjou."],
+ [1302,1302,"@it","politique","Le poète Dante a été exilé de Florence ; s'il revient, il sera brûlé."],
+ [1348,1353,"@it","savoir","À Florence, Boccace écrit des contes que racontent dix jeunes gens réfugiés à la campagne pendant la peste."],
+ [1402,1402,"@it","politique","Le puissant duc de Milan Jean Galéas Visconti est mort de la peste alors qu'il allait prendre Florence."],
+ [1420,1436,"@it","chantier","À Florence, Brunelleschi élève une coupole immense sans échafaudage : tout le monde dit qu'elle va s'effondrer."],
+
+ /* ===== Vie quotidienne de l'époque ===== */
+ [1100,1215,"@*","justice","Un accusé doit prouver son innocence par le fer rouge : si sa main guérit en trois jours, Dieu l'a déclaré innocent."],
+ [1100,1440,"@*","charite","À l'entrée de la ville, des lépreux agitent leur crécelle pour prévenir de leur passage et tendent leur écuelle au bout d'un bâton."],
+ [1100,1440,"@*","peage","À l'entrée du pont, les hommes du seigneur réclament un péage pour chaque personne et chaque bête."],
+ [1100,1300,"@eu@es","danger","Le guide des pèlerins met en garde : les passeurs de rivière font payer très cher et retournent parfois leur barque pour voler les noyés."],
+ [1150,1440,"@fr","fete","C'est la fête des fous : les jeunes clercs élisent un évêque pour rire et chantent la messe à l'envers."],
+ [1386,1386,"@fr","justice","À Falaise, une truie qui avait tué un enfant vient d'être pendue, habillée en homme, après un vrai procès."],
+ [1400,1440,"@fr","fete","On joue un mystère de la Passion sur le parvis : des centaines d'acteurs et trois jours de spectacle."],
+ [1100,1440,"@*","fete","Un village célèbre son saint patron : procession des reliques, danses et grands feux."],
+ [1100,1440,"@*","justice","Sur la place, un voleur est exposé au pilori ; les passants lui lancent des ordures."],
+ [1100,1440,"@*","charite","Une abbaye distribue le pain des pauvres à la porte : la file s'étire sur toute la route."],
+ /* ===== Angleterre ===== */
+ [1100,1100,"Winchester","politique","Le roi Guillaume le Roux a été tué d'une flèche « perdue » à la chasse dans la New Forest ; on l'enterre à Winchester sans grande cérémonie."],
+ [1135,1154,"@en","guerre","C'est l'Anarchie : Étienne et l'impératrice Mathilde se disputent la couronne ; on dit que le Christ et ses saints se sont endormis."],
+ [1141,1141,"Winchester","siege","On se bat dans les rues de Winchester : l'impératrice Mathilde s'enfuit à cheval, déguisée, dit-on."],
+ [1141,1141,"Londres","revolte","Les Londoniens chassent l'impératrice Mathilde avant même son couronnement."],
+ [1170,1171,"@en","massacre","L'archevêque Thomas Becket a été assassiné par quatre chevaliers dans sa cathédrale de Canterbury."],
+ [1173,1440,"@en","fete","Des foules partent en pèlerinage au tombeau de saint Thomas, à Canterbury, et en reviennent avec une petite ampoule d'eau mêlée de son sang."],
+ [1176,1209,"Londres","chantier","On bâtit sur la Tamise un pont de pierre, couvert de maisons et de boutiques."],
+ [1189,1189,"Londres","massacre","Le jour du couronnement de Richard Cœur de Lion, la foule a massacré les juifs de Londres.","juif"],
+ [1190,1190,"@en","massacre","À York, les juifs assiégés dans la tour du château ont préféré mourir plutôt que tomber aux mains de la foule.","juif"],
+ [1191,1191,"@en","legende","Les moines de Glastonbury disent avoir retrouvé le tombeau du roi Arthur et de la reine Guenièvre."],
+ [1215,1215,"@en","politique","À Runnymede, les barons ont forcé le roi Jean à sceller une grande charte des libertés."],
+ [1216,1216,"Londres","guerre","Le prince Louis de France est entré dans Londres : les barons révoltés l'ont appelé pour être leur roi."],
+ [1264,1265,"@en","guerre","Simon de Montfort a battu le roi à Lewes et réuni un parlement où siègent aussi des bourgeois des villes."],
+ [1290,1290,"@en","persecution","Le roi Édouard Ier expulse tous les juifs d'Angleterre.","juif"],
+ [1290,1290,"Winchester","chantier","On fabrique pour le roi une immense table ronde, à la manière de celle du roi Arthur, qu'on accroche dans la grande salle de Winchester."],
+ [1100,1440,"Winchester","legende","Les gens de Winchester disent que s'il pleut le jour de la Saint-Swithun, il pleuvra quarante jours."],
+ [1305,1305,"Londres","execution","Le rebelle écossais William Wallace vient d'être pendu et écartelé à Londres."],
+ [1314,1314,"@en","bataille","Désastre à Bannockburn : les Écossais de Robert Bruce ont écrasé l'armée anglaise."],
+ [1327,1327,"@en","politique","Le roi Édouard II a été déposé ; on murmure qu'il est mort dans d'horribles circonstances au château de Berkeley."],
+ [1338,1338,"Southampton","guerre","Une flotte française a débarqué un dimanche matin pendant la messe et mis Southampton à sac."],
+ [1346,1346,"@en","bataille","Victoire à Crécy ! Les archers gallois et anglais ont abattu la chevalerie française."],
+ [1348,1349,"@en","epidemie","La grande pestilence est arrivée par les ports du sud : on creuse des fosses communes hors des villes."],
+ [1377,1440,"@en","legende","Dans les tavernes, on chante les ballades de Robin des Bois, le hors-la-loi de la forêt de Sherwood."],
+ [1381,1381,"Londres","revolte","Les paysans de Wat Tyler et du prêtre John Ball sont entrés dans Londres ; ils ont tué l'archevêque. « Quand Adam bêchait et qu'Ève filait, où était le gentilhomme ? »"],
+ [1382,1414,"@en","persecution","On traque les Lollards, disciples de Wyclif, qui lisent la Bible en anglais."],
+ [1387,1400,"Londres","savoir","Un fonctionnaire du roi, Geoffrey Chaucer, écrit les contes de pèlerins en route pour Canterbury."],
+ [1399,1399,"@en","politique","Le roi Richard II a été déposé par son cousin, Henri de Lancastre."],
+ [1415,1415,"Southampton","arrestation","Juste avant que la flotte du roi Henri V ne parte pour la France, un complot pour le tuer a été découvert ; les traîtres sont décapités à Southampton."],
+ [1415,1415,"@en","bataille","Victoire d'Azincourt ! Les cloches de Londres sonnent toute la journée."],
+ [1422,1422,"@en","politique","Le roi Henri V est mort ; son fils, Henri VI, n'a que neuf mois."],
+ [1428,1440,"Southampton","commerce","Le roi accorde des licences aux capitaines qui emmènent des pèlerins par mer jusqu'à La Corogne : on s'entasse dans les cales."],
+ [1100,1440,"Dax","fete","La fontaine chaude de Dax fume en plein hiver ; les malades viennent s'y baigner."],
+ [1100,1440,"Bordeaux","legende","À Saint-Seurin, on montre aux pèlerins l'olifant de Roland, fendu par son dernier souffle à Roncevaux."],
+ /* ===== Rhénanie et Empire ===== */
+ [1122,1122,"@de","politique","Le concordat de Worms : l'empereur et le pape se partagent enfin la nomination des évêques."],
+ [1141,1179,"@de","savoir","Une abbesse du Rhin, Hildegarde de Bingen, a des visions, compose de la musique et écrit sur les plantes qui soignent."],
+ [1152,1152,"@de","politique","Frédéric, que les Italiens appellent Barberousse, est élu roi des Romains."],
+ [1164,1164,"Cologne","fete","L'archevêque Rainald a rapporté de Milan les reliques des trois Rois mages : Cologne devient l'une des grandes villes de pèlerinage."],
+ [1165,1165,"Aix-la-Chapelle","fete","Barberousse fait proclamer Charlemagne saint ; ses os sont placés dans une châsse d'or."],
+ [1100,1440,"Aix-la-Chapelle","legende","On raconte que le diable a aidé à bâtir la chapelle de Charlemagne contre la première âme qui y entrerait ; on lui a envoyé un loup."],
+ [1100,1440,"Aix-la-Chapelle","fete","Dans la chapelle de Charlemagne, les rois allemands sont couronnés sur le trône de pierre du grand empereur."],
+ [1349,1440,"Aix-la-Chapelle","fete","Tous les sept ans, on montre aux foules les grandes reliques : le lange de l'Enfant Jésus et la robe de la Vierge."],
+ [1180,1180,"@de","politique","Le puissant duc Henri le Lion a été dépouillé de ses terres par l'empereur."],
+ [1198,1214,"@de","guerre","Deux rois se disputent l'Empire, Philippe de Souabe et Otton de Brunswick ; le pays est en guerre."],
+ [1200,1440,"@de","legende","Les jongleurs chantent la geste des Nibelungen, l'or maudit du Rhin et la vengeance de Kriemhild."],
+ [1212,1212,"Cologne","fete","Un jeune garçon de Cologne, Nicolas, entraîne des milliers d'enfants vers les Alpes pour délivrer Jérusalem."],
+ [1100,1440,"Cologne","legende","On montre les os de sainte Ursule et de ses onze mille compagnes vierges, massacrées par les Huns devant Cologne."],
+ [1241,1260,"@de","commerce","Les villes marchandes de Lübeck et de Hambourg s'allient : c'est le début de la Hanse."],
+ [1248,1248,"Cologne","chantier","On pose la première pierre d'une cathédrale immense pour abriter les Rois mages."],
+ [1248,1260,"Cologne","savoir","Le dominicain Albert le Grand enseigne à Cologne ; un de ses élèves, un Italien massif et silencieux, se nomme Thomas d'Aquin."],
+ [1254,1273,"@de","politique","Il n'y a plus vraiment d'empereur : c'est le Grand Interrègne, chaque seigneur fait sa loi."],
+ [1273,1273,"@de","politique","Un comte suisse, Rodolphe de Habsbourg, est élu roi des Romains."],
+ [1284,1284,"@de","legende","À Hamelin, un joueur de flûte bariolé aurait emmené cent trente enfants de la ville. On ne les a jamais revus."],
+ [1284,1285,"@de","execution","Un homme se faisant passer pour l'empereur Frédéric revenu d'entre les morts vient d'être brûlé à Wetzlar."],
+ [1288,1288,"Cologne","bataille","À Worringen, les bourgeois de Cologne ont battu leur propre archevêque : la ville est libre."],
+ [1307,1354,"Trèves","politique","L'archevêque Baudouin de Luxembourg, frère de l'empereur, gouverne Trèves en prince puissant."],
+ [1100,1440,"Trèves","legende","Une inscription l'affirme : Trèves a été fondée mille trois cents ans avant Rome, par Trebeta, fils de la reine Sémiramis."],
+ [1100,1440,"Trèves","fete","La grande porte romaine, la Porta Nigra, a été transformée en église : un ermite grec y a vécu emmuré."],
+ [1349,1349,"Cologne","massacre","Accusés d'avoir empoisonné les puits, les juifs de Cologne ont été massacrés ; leur quartier a brûlé.","juif"],
+ [1348,1350,"@de","fete","Les flagellants traversent les villes du Rhin en chantant et en se fouettant."],
+ [1356,1356,"@de","politique","L'empereur Charles IV a promulgué la Bulle d'or : sept princes électeurs choisiront désormais le roi."],
+ [1386,1388,"@de","savoir","On fonde des universités à Heidelberg puis à Cologne."],
+ [1419,1434,"@de","guerre","En Bohême, les hussites ont pris les armes ; leurs chariots de guerre battent toutes les croisades envoyées contre eux."],
+ [1424,1424,"Cologne","persecution","Le conseil de Cologne expulse les juifs de la ville « pour toujours ».","juif"],
+ [1324,1326,"Metz","siege","Quatre seigneurs font la guerre à la république de Metz ; la ville tient bon."],
+ [1100,1440,"Metz","legende","Dans la crypte de la cathédrale, on montre le Graoully, le dragon que saint Clément chassa de Metz en le tenant par son étole."],
+ [1179,1179,"Reims","fete","Le jeune Philippe, quatorze ans, est sacré roi à Reims."],
+ [1211,1300,"Reims","chantier","Après l'incendie de 1210, on rebâtit à Reims une cathédrale peuplée d'anges souriants."],
+ [1359,1360,"Reims","siege","Le roi d'Angleterre Édouard III assiège Reims pour s'y faire sacrer roi de France ; la ville refuse."],
+ [1100,1440,"Reims","legende","On raconte qu'une colombe apporta du ciel la sainte ampoule d'huile qui sert à sacrer les rois de France."],
+ /* ===== Portugal ===== */
+ [1120,1120,"Porto","politique","La comtesse Thérèse a donné la ville de Porto à son évêque."],
+ [1128,1128,"@pt","bataille","À São Mamede, le jeune Afonso Henriques a battu les troupes de sa propre mère."],
+ [1139,1143,"@pt","politique","Afonso Henriques se fait appeler roi de Portugal ; on raconte que le Christ lui est apparu avant la bataille d'Ourique."],
+ [1147,1147,"Santarém","guerre","Afonso Henriques a pris Santarém aux Maures par surprise, en pleine nuit, avec quelques échelles."],
+ [1147,1147,"Lisbonne","siege","Des croisés anglais, flamands et rhénans, en route pour la Terre sainte, aident le roi Afonso à prendre Lisbonne aux Maures."],
+ [1100,1440,"Lisbonne","legende","On dit que Lisbonne fut fondée par Ulysse lui-même, d'où son vieux nom d'Olisipo."],
+ [1173,1440,"Lisbonne","legende","Les reliques de saint Vincent sont arrivées à Lisbonne sur un bateau escorté par deux corbeaux ; depuis, les corbeaux sont sur les armes de la ville."],
+ [1179,1179,"@pt","politique","Le pape reconnaît enfin Afonso Henriques comme roi de Portugal."],
+ [1185,1185,"Coimbra","politique","Le vieux roi Afonso Henriques est mort ; on l'enterre au monastère de Santa Cruz."],
+ [1247,1440,"Santarém","legende","Une femme a volé une hostie pour un sortilège ; elle s'est mise à saigner dans son coffre. On vient la vénérer à Santarém."],
+ [1100,1440,"Santarém","legende","On raconte que le corps de sainte Iria, jetée dans la rivière, a été retrouvé intact dans un tombeau de marbre : la ville porte son nom."],
+ [1249,1249,"@pt","guerre","Le roi a pris Faro : tout l'Algarve est désormais portugais."],
+ [1279,1325,"@pt","savoir","Le roi Denis, poète, fonde une université et fait planter une grande forêt de pins pour retenir les sables."],
+ [1290,1308,"Lisbonne","savoir","Le roi a fondé une université à Lisbonne ; elle sera bientôt déplacée à Coimbra."],
+ [1308,1440,"Coimbra","savoir","Les étudiants de la nouvelle université de Coimbra courent les rues en cape noire."],
+ [1319,1319,"@pt","fete","Le roi Denis crée l'ordre du Christ pour accueillir les chevaliers du Temple dissous."],
+ [1325,1440,"Coimbra","legende","On raconte que la reine Isabelle cachait du pain pour les pauvres dans son manteau ; surprise par le roi, elle l'ouvrit : il était plein de roses."],
+ [1355,1355,"Coimbra","massacre","Inès de Castro, l'amante du prince Pierre, a été assassinée à Coimbra sur ordre du roi. Le prince a juré de se venger."],
+ [1100,1440,"Coimbra","legende","On dit que la fontaine des Larmes, à Coimbra, est faite des pleurs d'Inès et que les taches rouges sur les pierres sont son sang."],
+ [1383,1385,"@pt","guerre","Le roi est mort sans fils ; les Castillans envahissent le Portugal. On se bat pour le maître d'Avis."],
+ [1384,1384,"Lisbonne","siege","Les Castillans assiègent Lisbonne, mais la peste ravage leur camp et les force à partir."],
+ [1385,1385,"@pt","bataille","Victoire à Aljubarrota ! Le connétable Nuno Álvares Pereira a écrasé l'armée de Castille."],
+ [1386,1387,"@pt","politique","Le Portugal s'allie à l'Angleterre ; le roi Jean épouse à Porto Philippa de Lancastre."],
+ [1387,1387,"Porto","fete","Grandes noces à Porto : le roi Jean Ier épouse une princesse anglaise, Philippa de Lancastre."],
+ [1394,1394,"Porto","fete","Un fils est né au roi à Porto : on l'appelle Henri. Il deviendra « le Navigateur »."],
+ [1415,1415,"Porto","legende","Les Portuans ont donné toute leur viande à la flotte qui part pour Ceuta : ils ne mangent plus que des tripes. On les appelle les « tripiers »."],
+ [1415,1415,"Lisbonne","guerre","Une immense flotte quitte Lisbonne : le roi part prendre Ceuta, en Afrique."],
+ [1419,1440,"@pt","savoir","Des marins portugais ont découvert des îles inconnues en plein Océan : Madère, puis les Açores."],
+ [1434,1434,"@pt","savoir","Le capitaine Gil Eanes a franchi le cap Bojador, au-delà duquel, disait-on, la mer bouillait."],
+ [1100,1440,"Braga","fete","Braga l'archiépiscopale, qu'on surnomme la Rome du Portugal, sonne ses cloches pour les pèlerins."],
+ [1100,1440,"Barcelos","legende","On raconte qu'un pèlerin accusé de vol allait être pendu ; il jura que le coq rôti sur la table du juge chanterait pour prouver son innocence. Le coq chanta."],
+ [1100,1440,"Ponte de Lima","legende","Les soldats romains refusaient de traverser le Lima : ils le croyaient le fleuve de l'oubli. Leur chef le traversa et les appela un par un par leur nom."],
+ [1368,1380,"Ponte de Lima","chantier","On reconstruit le grand pont qui a donné son nom à la ville."],
+ [1100,1440,"Valença","guerre","Depuis les remparts de Valença, on surveille Tui, de l'autre côté du Minho : la frontière avec la Castille."],
+ [1120,1225,"Tui","chantier","On bâtit à Tui une cathédrale-forteresse, crénelée comme un château."],
+ /* ===== Légendes des autres régions ===== */
+ [1100,1440,"Burgos","legende","Non loin, à Santo Domingo de la Calzada, on garde un coq et une poule vivants dans la cathédrale, en souvenir d'un pèlerin pendu à tort et sauvé par saint Jacques."],
+ [1100,1440,"Saint-Jacques-de-Compostelle","legende","On raconte qu'un ermite vit une pluie d'étoiles au-dessus d'un champ, où l'on trouva le tombeau de l'apôtre : le Champ de l'étoile."],
+ [1100,1440,"Saint-Jacques-de-Compostelle","legende","Le corps de saint Jacques serait arrivé de Jérusalem sur une barque de pierre, sans voile ni rame, guidée par les anges."],
+ [1210,1440,"Rouen","legende","Chaque Ascension, le chapitre de Rouen libère un condamné à mort, en souvenir de saint Romain qui terrassa la Gargouille."],
+ [1100,1440,"Paris","legende","On raconte que saint Denis, décapité à Montmartre, marcha en portant sa tête jusqu'au lieu de sa sépulture."],
+ [1100,1440,"Tours","legende","On rappelle comment saint Martin trancha son manteau en deux pour en donner la moitié à un pauvre transi de froid."],
+ [1393,1440,"Poitiers","legende","On raconte l'histoire de Mélusine, la fée des Lusignan, qui se changeait chaque samedi en serpent."],
+ [1291,1440,"Bruges","fete","La procession du Saint-Sang : on porte dans les rues de Bruges une fiole qui contiendrait le sang du Christ."],
+ [1101,1440,"Gênes","legende","Dans la cathédrale de Gênes, on garde un plat d'émeraude rapporté de Césarée : ce serait le Saint-Graal."],
+ [1250,1440,"Rome","legende","On montre aux pèlerins la rue où une femme déguisée en homme, devenue pape, aurait accouché pendant une procession."],
+ [1140,1440,"Rome","savoir","Un petit livre, les Merveilles de Rome, guide les pèlerins entre les ruines païennes et les églises."],
+ [1100,1440,"Sienne","legende","On dit que Sienne fut fondée par Senius, fils de Rémus, qui emporta la louve romaine : on la voit partout dans la ville."],
+ [1100,1440,"Tolède","legende","On raconte que le dernier roi wisigoth ouvrit la grotte d'Hercule, interdite depuis des siècles, et y vit peints les Arabes qui allaient conquérir l'Espagne."],
+ [1100,1440,"Roncevaux","legende","On montre la brèche que Roland ouvrit dans la montagne en frappant le rocher de son épée Durandal."]
+];
+
+const KIND={
+ bataille:{c:"Bataille",ch:[["Fuir loin du champ de bataille",{s:-5},"On entend le fracas des armes jusque derrière les collines."],["Aider à soigner les blessés",{f:+10,s:-10,r:+10},"Des mains rouges jusqu'aux coudes, et des prières murmurées aux mourants."],["Dépouiller les morts",{b:+12,f:-15,r:-10},"Une bourse, une bague… et des visages qu'on n'oubliera pas."]],auto:{prudent:0,pieux:1,audacieux:1,rusé:2}},
+ siege:{c:"Siège",ch:[["Entrer dans la ville avant qu'elle ne ferme",{s:-15,f:+5},"Les portes claquent derrière toi. Dedans, la faim commence."],["Contourner par la campagne",{s:-10},"Des jours de détour entre les camps des assiégeants.",{day:4}],["Vendre ses provisions aux assiégeants",{b:+10,r:-10},"Les soldats paient bien. Les assiégés, du haut des murs, crachent."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:2}},
+ epidemie:{c:"Épidémie",ch:[["Fuir la ville au plus vite",{s:-5},"Sur la route, on croise des charrettes de morts."],["Rester aider les malades",{f:+15,s:"±"},"Les bubons noirs, l'odeur, les cris… et Dieu décide."],["S'enfermer et prier",{f:+10,b:-3},"Des jours dans une grange, à compter les cloches des enterrements.",{day:5}]],auto:{prudent:0,pieux:1,audacieux:1,rusé:0}},
+ famine:{c:"Famine",ch:[["Partager son pain",{f:+10,s:-10},"Un enfant mange pour la première fois depuis trois jours."],["Garder ses vivres en cachette",{r:-5},"On marche le ventre plein, en évitant les regards."],["Acheter du grain au prix fort",{b:-10,s:+10},"Trois fois le prix d'avant. Mais on survit."]],auto:{prudent:1,pieux:0,audacieux:2,rusé:1}},
+ revolte:{c:"Révolte",ch:[["Se joindre aux révoltés",{r:"±",s:-10},"Une foule en colère, des torches, des cris…"],["Se cacher jusqu'au calme",{s:-5},"Deux jours dans une cave, à écouter la rue.",{day:2}],["Renseigner les gens d'armes",{b:+8,r:-10},"On te paie. Certains t'ont vu parler aux soldats."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:2}},
+ massacre:{c:"Massacre",ch:[["Cacher une famille menacée",{f:+15,r:"±"},"Des coups à la porte en pleine nuit…"],["Détourner les yeux et passer",{f:-10},"Les cris te poursuivront longtemps."],["Quitter la ville sur-le-champ",{s:-5},"Tu franchis la porte au moment où on la referme."]],auto:{prudent:2,pieux:0,audacieux:0,rusé:2}},
+ execution:{c:"Exécution",ch:[["Rester dans la foule",{f:-5,r:+5},"La fumée, les prières, puis le silence."],["Prier pour le condamné",{f:+10},"Quelques-uns, autour, prient avec lui."],["Partir avant la fin",{},"On entend la foule hurler derrière soi."]],auto:{prudent:2,pieux:1,audacieux:0,rusé:2}},
+ persecution:{c:"Persécution",ch:[["Protéger quelqu'un en danger",{f:+10,r:"±"},"Un geste de courage, qui peut coûter cher."],["Ne pas s'en mêler",{f:-5},"On baisse la tête, comme tout le monde."],["Partir au plus vite",{s:-5},"Mieux vaut ne pas rester ici."]],auto:{prudent:2,pieux:0,audacieux:0,rusé:2}},
+ arrestation:{c:"Arrestation",ch:[["Aider un Templier à fuir",{f:+5,r:"±"},"Un vieux chevalier en manteau blanc se cache dans ton ombre…"],["Écouter les rumeurs",{r:+5},"On parle d'idoles, de crachats sur la croix… qui croire ?"],["Ne rien voir",{},"Les gens du roi passent."]],auto:{prudent:2,pieux:0,audacieux:0,rusé:1}},
+ guerre:{c:"Guerre",ch:[["Payer les soldats pour passer",{b:-10},"Ils prennent l'argent en riant."],["Se cacher dans les bois",{s:-10},"Des nuits sans feu, à écouter les chevaux passer."],["Suivre l'armée comme valet",{b:+10,s:-10,f:-5},"Du pain chaque jour, mais quelles scènes…"]],auto:{prudent:1,pieux:1,audacieux:2,rusé:0}},
+ occupation:{c:"Occupation",ch:[["Faire profil bas",{},"On passe sous les bannières étrangères sans lever les yeux."],["Écouter les mécontents",{r:+5},"Dans les tavernes, on maudit les occupants à voix basse."],["Vendre ses services aux maîtres du moment",{b:+8,r:-5},"L'argent n'a pas de camp."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}},
+ politique:{c:"Nouvelles",ch:[["Écouter les nouvelles sur la place",{r:+5},"Tu sauras raconter tout ça aux prochaines étapes."],["Reprendre la route",{},"Les affaires des grands ne nourrissent pas les pèlerins."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ impot:{c:"Impôt",ch:[["Payer",{b:-6},"Le collecteur coche son nom."],["Montrer sa coquille de pèlerin",{f:+5},"Les pèlerins sont exemptés… cette fois."],["Se cacher du collecteur",{r:"±"},"Le collecteur fouille l'auberge…"]],auto:{prudent:0,pieux:1,audacieux:2,rusé:2}},
+ fete:{c:"Foi et fête",ch:[["Se joindre à la foule",{f:+15,b:-3},"Les chants, l'encens, les cierges : une journée inoubliable."],["Vendre de l'eau aux fidèles",{b:+8},"Les foules ont soif."],["Continuer sa route",{},"Il y a encore loin jusqu'à Compostelle."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:1}},
+ chantier:{c:"Chantier",ch:[["Regarder les bâtisseurs",{f:+5,r:+5},"Des grues de bois, des tailleurs de pierre, des vitraux qui attendent."],["Se faire embaucher quelques jours",{b:+10,s:-10},"Porter des pierres, c'est payé.",{day:5}],["Repartir",{},"Tu reviendras peut-être la voir finie."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ savoir:{c:"Savoir",ch:[["Écouter les savants",{r:+10},"Des mots inconnus, des idées nouvelles."],["Demander un remède",{s:+10,b:-3},"Un mélange d'herbes et de prières."],["Repartir",{},"Le savoir, c'est pour les clercs."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ commerce:{c:"Commerce",ch:[["Troquer quelque chose",{b:+5},"Un bon marché."],["Acheter des provisions",{b:-4,s:+8},"Du pain, du lard et du vin pour la route."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ incendie:{c:"Incendie",ch:[["Faire la chaîne avec des seaux",{s:-10,r:+10},"La suie partout, mais on a sauvé des maisons."],["Fuir les flammes",{},"La fumée se voit à des lieues."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ legende:{c:"Légende",ch:[["Écouter toute l'histoire",{f:+5,s:+5},"Le feu crépite, l'histoire coule."],["Dormir",{s:+8},"Une bonne nuit."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ justice:{c:"Justice",ch:[["Assister au jugement",{r:+5},"La foule commente chaque geste."],["Prier pour l'accusé",{f:+5},"Que Dieu fasse justice."],["Passer son chemin",{},"Ce n'est pas ton affaire."]],auto:{prudent:2,pieux:1,audacieux:0,rusé:0}},
+ charite:{c:"Vie de l'époque",ch:[["Donner une aumône",{b:-2,f:+10},"On bénit ton nom."],["Passer en détournant les yeux",{f:-3},"Comme tout le monde."]],auto:{prudent:1,pieux:0,audacieux:1,rusé:1}},
+ peage:{c:"Péage",ch:[["Payer sans discuter",{b:-4},"Le gardien empoche les pièces."],["Montrer sa coquille de pèlerin",{f:+3,r:"±"},"Les pèlerins devraient passer gratis… en théorie."],["Passer à gué plus loin",{s:-8},"L'eau glacée jusqu'à la taille."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:2}},
+ danger:{c:"Danger",ch:[["Payer un guide de confiance",{b:-5},"Il connaît les gués et les gens."],["Avancer avec prudence",{s:"±"},"Chaque pas compte…"],["Attendre un groupe de pèlerins",{s:-3},"Une journée perdue, mais on est plus forts à plusieurs.",{day:1}]],auto:{prudent:2,pieux:2,audacieux:1,rusé:0}},
+ menace:{c:"Danger pour toi",ch:[["Fuir de nuit",{s:-10},"Tu pars sans rien, avant l'aube."],["Se cacher chez quelqu'un de confiance",{r:"±"},"Un voisin ouvrira-t-il sa porte ?"],["Accepter le baptême pour sauver sa vie",{f:-25,r:+5},"On te verse l'eau sur la tête. Tu ne dis pas un mot."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}}
+};
+/* Souverains, pour le portrait de l'époque */
+const ROIS={
+ fr:[[1060,"Philippe Ier"],[1108,"Louis VI le Gros"],[1137,"Louis VII"],[1180,"Philippe Auguste"],[1223,"Louis VIII"],[1226,"Louis IX (Saint Louis)"],[1270,"Philippe III"],[1285,"Philippe IV le Bel"],[1314,"Louis X"],[1316,"Philippe V"],[1322,"Charles IV"],[1328,"Philippe VI de Valois"],[1350,"Jean II le Bon"],[1364,"Charles V le Sage"],[1380,"Charles VI"],[1422,"Charles VII"]],
+ es:[[1072,"Alphonse VI"],[1109,"la reine Urraca"],[1126,"Alphonse VII"],[1157,"Sanche III"],[1158,"Alphonse VIII"],[1214,"Henri Ier"],[1217,"Ferdinand III"],[1252,"Alphonse X le Sage"],[1284,"Sanche IV"],[1295,"Ferdinand IV"],[1312,"Alphonse XI"],[1350,"Pierre Ier le Cruel"],[1369,"Henri II de Trastamare"],[1379,"Jean Ier"],[1390,"Henri III"],[1406,"Jean II"]],
+ tl:[[1112,"le comte Alphonse Jourdain"],[1148,"le comte Raimond V"],[1194,"le comte Raimond VI"],[1222,"le comte Raimond VII"],[1249,"le comte Alphonse de Poitiers"]],
+ en:[[1100,"Henri Ier"],[1135,"Étienne de Blois"],[1154,"Henri II Plantagenêt"],[1189,"Richard Cœur de Lion"],[1199,"Jean sans Terre"],[1216,"Henri III"],[1272,"Édouard Ier"],[1307,"Édouard II"],[1327,"Édouard III"],[1377,"Richard II"],[1399,"Henri IV"],[1413,"Henri V"],[1422,"Henri VI"]],
+ de:[[1106,"Henri V"],[1125,"Lothaire III"],[1138,"Conrad III"],[1152,"Frédéric Barberousse"],[1190,"Henri VI"],[1198,"deux rois rivaux, Philippe et Otton"],[1212,"Frédéric II"],[1250,"Conrad IV"],[1254,"personne : c'est le Grand Interrègne"],[1273,"Rodolphe de Habsbourg"],[1292,"Adolphe de Nassau"],[1298,"Albert Ier"],[1308,"Henri VII"],[1314,"Louis de Bavière"],[1346,"Charles IV"],[1378,"Venceslas"],[1400,"Robert"],[1410,"Sigismond"],[1438,"Albert II"]],
+ pt:[[1112,"la comtesse Thérèse"],[1128,"Afonso Henriques"],[1185,"Sanche Ier"],[1211,"Afonso II"],[1223,"Sanche II"],[1248,"Afonso III"],[1279,"Denis le Laboureur"],[1325,"Afonso IV"],[1357,"Pierre Ier le Justicier"],[1367,"Ferdinand Ier"],[1383,"personne : c'est la crise de succession"],[1385,"Jean Ier d'Avis"],[1433,"Édouard Ier"],[1438,"Afonso V"]],
+ nm:[[1106,"Henri Ier Beauclerc, roi d'Angleterre"],[1135,"des princes qui se disputent le duché"],[1150,"Henri II Plantagenêt"],[1189,"Richard Cœur de Lion"],[1199,"Jean sans Terre"]]
+};
+const ruler=(l,y)=>{let r=null;for(const [a,n] of ROIS[l])if(y>=a)r=n;return r};
+function monde(){
+ const y=cy(),reg=P.reg;let t="";
+ if(reg.startsWith("Castille"))t=`Roi de Castille : ${ruler("es",y)}.`;
+ else if(reg.startsWith("Occitanie")&&y<1271)t=`Seigneur du pays : ${ruler("tl",y)}. Roi de France : ${ruler("fr",y)}.`;
+ else if(reg.startsWith("Normandie")&&y<1204)t=`Duc de Normandie : ${ruler("nm",y)}. Roi de France : ${ruler("fr",y)}.`;
+ else if(reg.startsWith("Italie"))t=y>=1309&&y<1377?"Le pape vit à Avignon ; Rome est livrée aux barons.":y>=1378&&y<1417?"Deux papes se disputent la chrétienté.":"Rome obéit au pape, quand les barons le laissent faire.";
+ else if(reg.startsWith("Angleterre"))t=`Roi d'Angleterre : ${ruler("en",y)}.`;
+ else if(reg.startsWith("Rhénanie"))t=`Roi des Romains : ${ruler("de",y)}. Tu vis sous l'archevêque de Cologne.`;
+ else if(reg.startsWith("Portugal"))t=`Roi de Portugal : ${y<1128?"aucun encore, ":""}${ruler("pt",y)}.`;
+ else t=`Roi de France : ${ruler("fr",y)}.`;
+ const lang=R[reg].pop.lang;
+ const ctx=H.filter(h=>h[2].startsWith("@")&&(h[2]==="@*"||h[2].includes("@"+lang))&&y>=h[0]&&y<=h[1]+1&&h[1]-h[0]<=60).map(h=>h[4]);
+ return {t,ctx};
+}
+
+/* ---------- Le pèlerin ---------- */
+let P,timer,cur;
+const g=(m,f)=>P.sexe==="H"?m:f;
+const cy=()=>P.year+Math.floor((P.day-1)/365);           /* année en cours */
+const ca=()=>P.an+Math.floor((P.day-1)/365);             /* âge en cours */
+const stage=a=>a<7?"petit":a<14?"enfant":a<21?"jeune":a<46?"adulte":a<61?"mur":"vieux";
+const TUTROLE={mère:"F",père:"H",tante:"F",oncle:"H","grand-mère":"F",maître:"H",moine:"H"};
+function nameFrom(src,sx,rel){
+ if(src.nomsJ&&rel==="juif")return pick(src.nomsJ.filter((n,i)=>sx==="H"?i<3:i>=3));
+ if(src.nomsM&&rel==="musulman")return pick(src.nomsM.filter((n,i)=>sx==="H"?i<3:i>=3));
+ return pick(sx==="H"?src.nomsH:src.nomsF);
+}
+function makePilgrim(regName){
+ const reg=R[regName],pop=reg.pop;
+ const year=rnd(1100,1440);
+ const far=Math.random()<1/30?pick(FAR.filter(f=>!f.min||year>=f.min)):null;
+ /* âge : de la naissance à la vieillesse */
+ const br=wpick({"0-6":6,"7-13":10,"14-20":18,"21-45":44,"46-60":15,"61-78":7});
+ const [a0,a1]=br.split("-").map(Number);const an=rnd(a0,a1);const st=stage(an);
+ const sexe=an<14?(Math.random()<.5?"H":"F"):(Math.random()<.72?"H":"F");
+ let orig,lang,rel,peau,chev,why,src;
+ if(far){({orig,lang,rel,peau,chev}=far);src=far;why=far.why}
+ else{
+  orig=pop.orig;lang=pop.lang;src=pop;
+  const rw={...pop.rel};if(rw.cathare&&(year<1150||year>1300))rw.cathare=0;
+  if(rw.juif&&pop.jewsUntil&&year>pop.jewsUntil)rw.juif=0;
+  if(rw.juif&&pop.frJews&&((year>1306&&year<1315)||year>1394))rw.juif=0;
+  rel=wpick(rw);peau=wpick(pop.peau);chev=wpick(pop.chev);
+  why=pick(RAISONS[rel]||RAISONS.catholique);
+ }
+ const nom=nameFrom(src,sexe,rel);
+ /* tuteur pour les enfants */
+ let tut=null;
+ if(an<14){
+  const roles=an<7?{mère:55,père:30,tante:6,"grand-mère":5,oncle:4}:{père:30,mère:25,oncle:14,tante:6,maître:15,moine:rel==="catholique"?10:0};
+  const role=wpick(roles),tsx=TUTROLE[role];
+  tut={role,nom:role==="moine"?"frère "+pick(src.nomsH):nameFrom(src,tsx,rel),sx:tsx,alive:true};
+  if(an<7)why=pick([(sexe==="F"?"tu es née chétive":"tu es né chétif")+", et on t'emmène à saint Jacques pour qu'il te garde en vie","ta famille a fait un vœu et ne pouvait pas te laisser seul"+(sexe==="F"?"e":"")]);
+  else if(role==="maître")why="ton maître part à Compostelle et t'emmène pour porter son bagage";
+  else if(role==="moine")why="tu es confié"+(sexe==="F"?"e":"")+" à un moine qui fait le pèlerinage pour son abbaye";
+  else if(RAISONS[rel]&&rel!=="catholique"&&rel!=="cathare")why="ta famille voyage pour "+pick(RAISONS[rel]);
+  else why="ta famille a fait un vœu et t'emmène avec elle";
+ }
+ /* métier selon l'âge */
+ let metier;
+ if(st==="petit")metier=an<2?"nourrisson":"petit enfant";
+ else if(st==="enfant")metier=wpick(sexe==="H"?{berger:30,apprenti:30,oblat:rel==="catholique"?(year<1250?15:5):0,"enfant de chœur":rel==="catholique"?10:0,mendiant:10}:{bergère:35,"petite servante":35,oblate:rel==="catholique"?10:0,fileuse:15,mendiante:5});
+ else{metier=wpick(METIERS[sexe]);if(rel!=="catholique"&&/moine|religieuse|clerc/.test(metier))metier=sexe==="H"?"marchand":"tisserande";if(st==="jeune"&&metier==="veuve")metier="paysanne"}
+ if(/enfant malade|mère mourante/.test(why)&&(/moine|religieuse|clerc/.test(metier)||an<18))why=/moine|religieuse|clerc/.test(metier)?"accomplir le pèlerinage au nom de ton abbaye":"accomplir un vœu fait par tes parents";
+ const signe=an<7?wpick({aucun:85,"voix d'or":5,boiteux:5,"cicatrice au visage":5}):wpick(SIGNES);
+ const temp=wpick(TEMP);
+ const p={nom,sexe,an,orig,lang,rel,peau,chev,metier,signe,temp,why,far:!!far,year,reg:regName,tut,step:0,day:1,s:100,f:50,b:25,r:50,log:[],comps:[],done:false,seen:new Set(),end:null};
+ if(st==="petit"){p.s=70;p.b=tut?18:0}else if(st==="enfant"){p.s=85;p.b=tut?15:2}
+ if(st==="vieux")p.s=70;else if(st==="mur")p.s=85;
+ if(st==="jeune")p.r=40;
+ if(/marchand/.test(metier))p.b=55; if(/mendiant/.test(metier))p.b=3; if(metier==="chevalier déchu"){p.r=60;p.b=15}
+ if(/moine|religieuse|clerc|oblat/.test(metier))p.f=80; if(signe==="très fort")p.s=100;
+ p.rs=(_rand()*4294967296)|0;
+ return p;
+}
+const RELN={catholique:["chrétien","chrétienne"],cathare:["cathare","cathare"],juif:["juif","juive"],musulman:["musulman","musulmane"],orthodoxe:["chrétien d'Orient","chrétienne d'Orient"]};
+const relTxt=()=>RELN[P.rel][P.sexe==="H"?0:1];
+function place(){const [n,l]=R[P.reg].route.split(",")[Math.min(P.step,9)].split("|");return {n,l}}
+const foreign=()=>place().l!==P.lang;
+const tutTxt=()=>P.tut&&P.tut.alive?`${P.tut.role==="moine"?"":(["mère","tante","grand-mère"].includes(P.tut.role)?"ta ":"ton ")}${P.tut.role==="moine"?"":P.tut.role+", "}${P.tut.nom}`:"";
+const kid=()=>ca()<14;
+const fmt=x=>String(x).replace(/\{e\}/g,g("","e")).replace(/\{tut\}/g,P.tut?P.tut.nom:"ton tuteur");
+const small=()=>ca()<7;
+
+/* ---------- Événements liés à qui tu es ---------- */
+const TE=[
+ {tag:"Cheveux roux",need:()=>P.chev==="roux"&&ca()<55,t:"La couleur du diable",d:()=>`À ${place().n}, une vieille femme crache à tes pieds : « Les roux ont l'âme marquée par le Malin ! » Des villageois se rassemblent autour de toi.`,
+  ch:[["Rabattre ta capuche et presser le pas",{r:-5},"On te laisse partir, mais personne ne voudra t'héberger ce soir."],["Faire un grand signe de croix devant tous",{f:+5,r:+5},"Le geste calme la foule. Le curé t'invite même à dîner."],["Te moquer de la vieille",{r:-15,s:-10},"Un caillou part de la foule. Puis un autre."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:1}},
+ {tag:"Peau noire",need:()=>P.peau==="noire"&&!small(),t:"Le seigneur curieux",d:()=>`Le seigneur de ${place().n} n'a jamais vu quelqu'un à la peau noire. Il veut te garder à sa cour tout l'hiver, comme une merveille à montrer à ses invités.`,
+  ch:[["Accepter l'hospitalité",{b:+15,s:+15,r:+5},"Tu as chaud, tu manges bien, mais on t'exhibe à chaque banquet. Le voyage prend des mois de retard.",{day:120}],["Refuser poliment et repartir",{r:-5},"Le seigneur est vexé, mais te laisse partir."],["Négocier un cheval contre une semaine de séjour",{b:+5,s:+10},"Marché conclu. Le cheval te fera gagner des jours."]],auto:{prudent:0,pieux:1,audacieux:1,rusé:2}},
+ {tag:"Peau noire",need:()=>P.peau==="noire",t:"Les enfants du village",d:()=>`Toute une bande d'enfants te suit depuis ${place().n} en touchant tes mains pour voir si la couleur s'en va.`,
+  ch:[["Rire et jouer avec eux",{r:+10},"Les mères, rassurées, t'offrent du pain."],["Les chasser",{r:-5},"Ils partent en criant. Les parents te regardent de travers."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}},
+ {tag:"Peau mate",need:()=>P.peau==="mate"&&!kid()&&!/es|it/.test(place().l),t:"Pris pour un Sarrasin",d:()=>`À ${place().n}, des soldats t'arrêtent : avec ta peau sombre, tu dois être un espion sarrasin.`,
+  ch:[["Montrer ta coquille de pèlerin",{f:+5},"Les soldats hésitent, puis te laissent passer en grognant."],["Payer pour qu'on te laisse tranquille",{b:-8},"L'argent règle tout."],["Prendre la fuite",{s:-15,r:-10},"Tu t'échappes, mais un carreau d'arbalète te frôle l'épaule."]],auto:{prudent:1,pieux:0,audacieux:2,rusé:1}},
+ {tag:"Religion juive",need:()=>P.rel==="juif"&&cy()>=1269&&/fr|oc/.test(place().l)&&!small(),t:"La rouelle",d:()=>`À l'entrée de ${place().n}, un sergent exige que tu portes la rouelle, ce rond d'étoffe jaune que le roi impose aux juifs du royaume depuis 1269.`,
+  ch:[["La coudre sur ton manteau",{r:-10},"On te laisse entrer. Les regards pèsent toute la journée."],["Refuser et contourner la ville",{s:-10},"Une longue marche dans les marais."],["La cacher sous ta cape",{r:"±"},"Personne ne remarque rien… peut-être."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:2}},
+ {tag:"Religion juive",need:()=>P.rel==="juif",t:"La communauté",d:()=>`Dans la rue des Juifs de ${place().n}, une famille te reconnaît comme un des siens et t'invite pour le shabbat.`,
+  ch:[["Accepter et rester un jour",{s:+15,f:+10,b:+5},"Un repas de fête, des nouvelles du pays, une lettre de recommandation pour la suite."],["Décliner pour ne pas perdre de temps",{},"Tu repars le soir même."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
+ {tag:"Religion musulmane",need:()=>P.rel==="musulman"&&place().l!=="es"&&!small(),t:"Un infidèle sur le chemin",d:()=>`Un frère prêcheur de ${place().n} a compris que tu es ${g("musulman","musulmane")}. Il veut te convertir devant toute la place.`,
+  ch:[["Écouter poliment sans rien promettre",{r:+5},"Le frère, satisfait de son sermon, te laisse aller."],["Te faire baptiser pour avoir la paix",{f:-20,r:+15},"Le village fait la fête. Toi, tu gardes le silence toute la nuit."],["Débattre avec lui",{r:"±"},"La foule écoute, partagée…"]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}},
+ {tag:"Religion musulmane",need:()=>P.rel==="musulman"&&place().l==="es",t:"Le quartier mudéjar",d:()=>`À ${place().n}, des artisans musulmans vivant sous la loi chrétienne t'accueillent dans leur quartier.`,
+  ch:[["Partager leur repas",{s:+10,f:+5},"Tu pries avec eux à la mosquée du quartier."],["Leur acheter des provisions",{b:-3,s:+5},"Des figues sèches et du pain pour trois jours."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Foi cathare",need:()=>P.rel==="cathare"&&cy()>=1233&&!kid(),t:"L'inquisiteur",d:()=>`Un inquisiteur dominicain interroge les voyageurs à ${place().n}. Quelqu'un t'a dénoncé${g("","e")}.`,
+  ch:[["Mentir et réciter le Credo",{f:-10},"Tu t'en tires, mais renier ta foi te pèse."],["Avouer ta foi",{s:-40,f:+20},"On te jette en prison. Tu en sors des mois plus tard, brisé{e}.",{day:90}],["Fuir par les toits",{s:-10,r:-10},"Tu disparais dans la nuit. Ton nom est désormais sur une liste."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:0}},
+ {tag:"Foi cathare",need:()=>P.rel==="cathare"&&cy()<1233,t:"Les Bons Hommes",d:()=>`Près de ${place().n}, deux « parfaits » cathares en robe noire prêchent dans une ferme.`,
+  ch:[["Recevoir leur bénédiction",{f:+15},"Tu t'inclines trois fois devant eux, comme on te l'a appris. Ça te réconforte pour des jours."],["Passer sans t'arrêter, par prudence",{},"On ne sait jamais qui regarde."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Chrétien d'Orient",need:()=>P.rel==="orthodoxe",t:"Une prière étrange",d:()=>`À la messe de ${place().n}, le curé remarque que tu fais le signe de croix de droite à gauche, à la manière de l'Orient.`,
+  ch:[["Lui expliquer les usages de ton pays",{r:+5,f:+5},"Le curé, fasciné, te pose des questions toute la soirée."],["Imiter les gestes des Latins",{f:-5},"Plus personne ne te remarque."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Femme seule",need:()=>P.sexe==="F"&&ca()>=14,t:"Les soldats de l'auberge",d:()=>`À l'auberge de ${place().n}, des soldats ivres t'importunent.`,
+  ch:[["Aller dormir dans l'église",{s:-5,f:+5},"La pierre est froide, mais tu es en sécurité."],["Demander la protection de l'aubergiste",{b:-4},"Il chasse les soldats contre quelques pièces."],["Leur tenir tête",{r:"±"},"La salle entière se tourne vers toi…"]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}},
+ {tag:"Femme seule",need:()=>P.sexe==="F"&&P.rel==="catholique"&&ca()>=14,t:"Le couvent",d:()=>`Les sœurs d'un couvent près de ${place().n} offrent l'hospitalité aux pèlerines.`,
+  ch:[["Rester trois jours",{s:+20,f:+10},"Du repos, de la soupe chaude et des prières.",{day:3}],["Juste une nuit",{s:+8},"Tu repars à l'aube."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ {tag:"Femme seule",need:()=>P.sexe==="F"&&P.rel==="catholique"&&ca()>=14&&!P.comps.length,t:"Une femme ne voyage pas seule",d:()=>`À ${place().n}, le curé refuse de bénir ton bâton : une femme seule sur les routes, c'est un péché et un danger. Il exige que tu rejoignes une troupe de pèlerins.`,
+  ch:[["Rejoindre la troupe",{f:+5,b:-3},"Tu marches désormais en groupe, plus lentement mais plus sûrement.",{comp:1}],["Repartir seule à l'aube",{r:-10},"Le curé te maudit du haut de son perron."],["Te couper les cheveux et passer pour un homme",{r:"±"},"Sous le capuchon, qui verra la différence ?"]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}},
+ {tag:"Femme seule",need:()=>P.sexe==="F"&&ca()>=12,t:"Seule face aux brigands",d:()=>`Sur la route après ${place().n}, deux hommes te suivent depuis le dernier village.`,
+  ch:[["Courir jusqu'au prochain hameau",{s:-10},"Tu arrives essoufflée, mais saine et sauve."],["Te joindre à des marchands qui passent",{b:-4},"Les marchands acceptent contre un peu d'argent."],["Te cacher dans les bois jusqu'à la nuit",{s:-5,f:+5},"Les hommes passent sans te voir."]],auto:{prudent:1,pieux:2,audacieux:0,rusé:1}},
+ {tag:"Grand âge",need:()=>ca()>=46,t:"Les genoux qui lâchent",d:()=>`Après ${place().n}, à ${ca()} ans, tes jambes refusent d'avancer.`,
+  ch:[["Payer une place dans une charrette",{b:-6,s:+5},"Le chemin défile sans effort."],["Te reposer trois jours",{s:+15},"Le temps passe, mais le corps se remet.",{day:3}],["Serrer les dents",{s:-20,f:+5},"Chaque pas est une prière."]],auto:{prudent:1,pieux:2,audacieux:2,rusé:0}},
+ {tag:"Grand âge",need:()=>ca()>=61,t:"Le respect des cheveux blancs",d:()=>`À ${place().n}, on s'étonne de voir quelqu'un de ton âge sur le chemin. Une famille veut te loger pour recevoir ta bénédiction.`,
+  ch:[["Accepter et leur raconter ta vie",{s:+15,r:+10},"Les enfants t'écoutent jusque tard dans la nuit."],["Refuser, le temps presse",{f:+5},"À ton âge, chaque jour compte."]],auto:{prudent:0,pieux:1,audacieux:1,rusé:0}},
+ {tag:"Jeunesse",need:()=>ca()>=15&&ca()<24&&P.sexe==="H",t:"Le sergent recruteur",d:()=>`À ${place().n}, un sergent cherche des gars de ton âge pour la guerre du seigneur. Il propose une solde.`,
+  ch:[["T'engager pour un mois",{b:+15,s:-20,r:+10},"Tu reviens avec de l'argent… et une cicatrice.",{day:30}],["Refuser",{r:-5},"Le sergent te traite de lâche."],["Faire semblant d'être malade",{},"Le sergent recule d'un pas, dégoûté."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:2}},
+ {tag:"Anglais en terre ennemie",need:()=>P.orig==="Anglais"&&/fr|oc/.test(place().l)&&!["Bordeaux","Dax"].includes(place().n)&&cy()>=1337&&!small(),t:"Goddam !",d:()=>`À ${place().n}, on a entendu ton accent. En pleine guerre, un Anglais est un ennemi : on t'appelle « goddam » et des hommes s'approchent.`,
+  ch:[["Montrer ton sauf-conduit de pèlerin",{b:-3},"Un sergent l'examine longtemps, puis te laisse passer."],["Te faire passer pour un Gascon",{r:"±"},"Ton gascon est-il assez bon ?"],["Fuir la ville sans dormir",{s:-10},"Une nuit de marche sous la pluie."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}},
+ {tag:"Anglais en Gascogne",need:()=>P.orig==="Anglais"&&["Bordeaux","Dax"].includes(place().n),t:"Chez les sujets du roi",d:()=>`À ${place().n}, on obéit au roi d'Angleterre. Des marchands de vin te reçoivent comme un compatriote.`,
+  ch:[["Boire à la santé du roi",{s:+10,r:+5},"Le vin de Gascogne coule à flots."],["Échanger des nouvelles du pays",{r:+5},"On te donne une lettre à porter jusqu'en Navarre."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:1}},
+ {tag:"Traversée",need:()=>P.orig==="Anglais"&&place().n==="Southampton",t:"La traversée",d:()=>`À Southampton, un capitaine propose de t'emmener par mer jusqu'à Bordeaux : cinq jours de mer… si le vent veut bien.`,
+  ch:[["Embarquer",{s:-10,b:-6},"Le golfe de Gascogne est terrible : tu vomis tout le voyage, mais tu arrives."],["Attendre un meilleur vent",{b:-3},"Une semaine à l'auberge du port.",{day:7}]],auto:{prudent:1,pieux:0,audacieux:0,rusé:0}},
+ {tag:"Portugais en Castille",need:()=>P.orig==="Portugais"&&place().l==="es"&&cy()>=1383&&cy()<=1411&&!small(),t:"L'ennemi portugais",d:()=>`À ${place().n}, de l'autre côté de la frontière, on n'a pas oublié Aljubarrota. Un aubergiste refuse de servir un Portugais.`,
+  ch:[["Te dire galicien",{r:"±"},"Ton accent te trahira-t-il ?"],["Payer double",{b:-6},"L'argent n'a pas de patrie."],["Dormir dehors",{s:-8},"La rosée du Minho est froide."]],auto:{prudent:1,pieux:2,audacieux:0,rusé:0}},
+ {tag:"Rhénan",need:()=>P.orig==="Rhénan"&&place().l==="fr"&&!small(),t:"Un Allemand chez les Français",d:()=>`À ${place().n}, on se moque de ta langue rude et de ta manière de manger. Un clerc te propose de traduire pour toi… contre paiement.`,
+  ch:[["Accepter le clerc",{b:-3,r:+5},"Il traduit, et il en profite pour se moquer un peu."],["Te débrouiller seul"+"",{r:"±"},"Avec les mains et un sourire…"]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ /* enfance */
+ {tag:"Petit enfant",need:()=>small()&&P.tut&&P.tut.alive,t:"La fièvre de l'enfance",d:()=>`À ${place().n}, tu brûles de fièvre et tu ne cesses de pleurer. ${tutTxt().replace(/^./,c=>c.toUpperCase())} ne sait plus quoi faire.`,
+  ch:[["Être porté{e} à l'hôpital des pèlerins",{s:+10,b:-4},"Les frères te baignent dans l'eau tiède et prient près de toi."],["Être confié{e} à une guérisseuse",{s:"±",b:-2},"Des herbes, une prière, un fil rouge noué au poignet…"],["Continuer la route dans ses bras",{s:-20},"Tu dors, ou tu ne dors pas, contre son épaule."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1},who:true},
+ {tag:"Petit enfant",need:()=>small()&&P.tut&&P.tut.alive,t:"Les premiers pas",d:()=>`Sur le chemin après ${place().n}, tu veux marcher toi-même, comme les grands pèlerins.`,
+  ch:[["Marcher jusqu'au prochain calvaire",{f:+5,r:+5},"Les pèlerins t'applaudissent. Tu tombes, tu te relèves."],["Rester sur le dos de {tut}",{s:+5},"Tu regardes le monde de haut."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Enfance",need:()=>kid()&&!small(),t:"Perdu{e} dans la foule",d:()=>`Au marché de ${place().n}, tu lâches la main de ${tutTxt()||"ton groupe"} et tu te retrouves seul{e} au milieu de la foule.`,
+  ch:[["Attendre près de l'église",{f:+5},"On finit par te retrouver, assis{e} sur les marches."],["Suivre un marchand qui te promet de t'aider",{r:"±"},"Il a l'air gentil… mais qui sait ?"],["Crier son nom à pleins poumons",{r:-5},"Tout le marché rit. Mais on te retrouve."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}},
+ {tag:"Enfance",need:()=>kid()&&!small(),t:"Les enfants du pays",d:()=>`Des enfants de ${place().n} gardent des cochons au bord du chemin. Ils te proposent de jouer à la soule avec une vessie de porc.`,
+  ch:[["Jouer avec eux",{s:+5,r:+5},"Pour un après-midi, tu n'es plus un pèlerin, juste un enfant."],["Rester sage",{f:+5},"Tu les regardes jouer en marchant."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ {tag:"Enfance",need:()=>kid()&&!small()&&P.rel==="catholique",t:"Le moine qui sait lire",d:()=>`À l'abbaye de ${place().n}, un vieux moine propose de t'apprendre tes lettres pendant que les adultes se reposent.`,
+  ch:[["Apprendre",{r:+10},"A, B, C… tu sais écrire ton nom sur une tablette de cire.",{learn:1}],["Préférer aller voir les chevaux",{s:+5},"Le palefrenier te laisse brosser un grand destrier."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
+ /* ---------- dialogues ---------- */
+ {tag:"Dialogue",need:()=>!kid()&&Math.random()<.5,t:"L'inconnu de l'auberge",d:()=>`À l'auberge de ${place().n}, un homme au manteau usé s'assoit en face de toi sans demander. « D'où viens-tu, pèlerin ? »`,
+  ch:[["Lui dire la vérité",{},"Il hoche la tête : « Je connais ton pays. »",{next:{d:"Il se penche : « Je vais à Compostelle aussi. Seul, c'est dangereux. Et si on faisait route ensemble ? Je connais un raccourci par la montagne. »",
+     ch:[["Accepter, et prendre le raccourci",{s:"±"},"Le sentier grimpe dans la brume…",{comp:1}],["Accepter, mais par la grand-route",{f:+5},"Il hausse les épaules et te suit.",{comp:1}],["Refuser poliment",{},"« Comme tu voudras », dit-il en vidant son gobelet."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:2}}}],
+   ["Mentir sur ton pays",{},"Il plisse les yeux, sans rien dire.",{next:{d:"« Drôle d'accent, pour quelqu'un de là-bas… » Il pose une main sur la table, tout près de ta besace.",
+     ch:[["Lui offrir à boire pour détendre l'atmosphère",{b:-1,r:+5},"Il rit, trinque, et te raconte sa vie jusqu'à minuit."],["Te lever et quitter la salle",{s:-3},"Tu sens son regard dans ton dos jusqu'à la porte."],["Le menacer de ton bâton",{r:"±"},"Toute la salle se tait…"]],auto:{prudent:1,pieux:0,audacieux:2,rusé:0}}}],
+   ["Ne pas répondre",{r:-3},"Il ricane et va s'asseoir ailleurs."]],auto:{prudent:2,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Dialogue",need:()=>!small()&&P.rel==="catholique"&&Math.random()<.5,t:"La confession",d:()=>`Dans la pénombre de l'église de ${place().n}, le prêtre t'attend. « Qu'as-tu sur le cœur, mon enfant ? »`,
+  ch:[["Avouer une vraie faute",{f:+5},"Le prêtre se tait un long moment.",{next:{d:"« Dieu pardonne à qui se repent. Pour pénitence, tu marcheras pieds nus jusqu'à la prochaine église… ou tu donneras trois pièces aux pauvres. »",
+     ch:[["Marcher pieds nus",{s:-10,f:+15},"Tes pieds saignent sur les cailloux, mais ton âme est légère."],["Donner les trois pièces",{b:-3,f:+10},"Un mendiant te bénit."],["Demander une autre pénitence",{f:-5},"« Le pèlerinage lui-même sera ta pénitence », soupire-t-il."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}}}],
+   ["Dire que tu n'as rien à confesser",{f:-5},"« L'orgueil est le premier des péchés », murmure-t-il."],
+   ["Lui demander s'il connaît la route",{r:+5},"Il sourit malgré lui.",{next:{d:"« La route ? Évite le gué après le village : on y a noyé deux pèlerins le mois dernier. Et ne dors pas chez le meunier. »",
+     ch:[["Le remercier et suivre son conseil",{s:+5},"Grâce à lui, tu évites un vrai danger."],["Lui demander pourquoi le meunier",{r:+5},"« Parce qu'il vole les besaces », dit-il à voix basse. « Tout le village le sait. »"]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}}}]],auto:{prudent:0,pieux:0,audacieux:2,rusé:2}},
+ {tag:"Dialogue",need:()=>!small()&&P.b>=4&&Math.random()<.5,t:"Le marchandage",d:()=>`Au marché de ${place().n}, tu as besoin d'une paire de souliers. Le cordonnier annonce : « Six deniers. Pas un de moins. »`,
+  ch:[["En proposer trois",{},"Il s'étrangle.",{next:{d:"« Trois ! Tu veux ma ruine ? Cinq, et je te les graisse. »",
+     ch:[["Accepter cinq",{b:-5,s:+10},"Des souliers solides et graissés."],["Tenir bon à quatre",{},"Il hésite, regarde tes pieds en sang…",{next:{d:"« Quatre… Bon. Mais tu diras à tous les pèlerins que mes souliers sont les meilleurs de la ville. »",
+       ch:[["Promettre et payer",{b:-4,s:+10,r:+5},"Marché conclu, et une poignée de main."],["Partir quand même",{s:-5},"Tu repars pieds nus, fier de ne pas avoir cédé."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}}}],["Faire semblant de partir",{},"Il te rappelle aussitôt.",{next:{d:"« Attends ! Quatre, et c'est mon dernier mot. »",ch:[["Payer quatre",{b:-4,s:+10},"Bien joué."],["Partir pour de bon",{s:-5},"Tant pis pour les souliers."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}}}]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}}}],
+   ["Payer six sans discuter",{b:-6,s:+10},"Le cordonnier sourit de toutes ses dents."],
+   ["Repartir pieds nus",{s:-8},"Les cailloux du chemin te le font payer."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ {tag:"Dialogue",need:()=>P.comps.length>0&&!kid(),t:"Le secret du compagnon",d:()=>`Le soir, près du feu, ton compagnon de route regarde les flammes. « Il faut que je te dise quelque chose… Je ne suis pas un vrai pèlerin. »`,
+  ch:[["« Dis-moi tout. »",{},"Il soupire longuement.",{next:{d:"« J'ai tué un homme, chez moi. Un accident, je te le jure. Le juge m'a condamné à faire le pèlerinage. Si on l'apprend en route, on me pendra peut-être. »",
+     ch:[["Garder son secret",{f:+5},"Il te serre la main sans un mot. Tu as un ami pour la vie."],["Lui conseiller de se confesser",{f:+10},"Il hoche la tête. Demain, il ira voir un prêtre."],["Le quitter à l'aube",{r:+5},"Tu pars avant qu'il se réveille. Tu ne sauras jamais la fin de son histoire."]],auto:{prudent:2,pieux:1,audacieux:0,rusé:2}}}],
+   ["« Je ne veux pas le savoir. »",{},"Il se tait. Le silence dure toute la nuit."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Dialogue",need:()=>ca()>=17&&ca()<35&&!P.comps.length&&Math.random()<.4,t:"Une demande",d:()=>`À ${place().n}, depuis trois jours que tu es ${g("retenu","retenue")} par la pluie, ${g("la fille de l'aubergiste","le fils du forgeron")} cherche toujours une raison de te parler. Ce soir, ${g("elle","il")} ose : « Tu repars bientôt ? »`,
+  ch:[["« Dès que la pluie cesse. »",{},"Un silence gêné.",{next:{d:()=>`« Tu pourrais… rester. Mon père cherche quelqu'un de courageux. Et moi, je… » ${g("Elle","Il")} n'achève pas sa phrase.`,
+     ch:[["Lui demander de te laisser réfléchir",{},"« Reviens me donner ta réponse quand tu seras prêt"+"{e}. »",{later:"demande2"}],["Lui dire que ton vœu passe avant tout",{f:+10},"Ses yeux brillent, mais la tête acquiesce en silence."],["Lui promettre de revenir après Compostelle",{f:+5,r:+5},"Une promesse… que tu tiendras peut-être."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:2}}}],
+   ["« Pourquoi cette question ? »",{},"Le rouge lui monte aux joues.",{next:{d:"« Pour rien… Enfin si. Tu me plais. Voilà. »",ch:[["Sourire et rester un peu",{s:+10},"Vous parlez jusque tard dans la nuit.",{later:"demande2",day:2}],["Repartir dès demain",{f:+5},"Tu emportes un souvenir doux-amer."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}}}]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ /* vie vécue : scènes inspirées de récits et témoignages médiévaux (guides de pèlerins, mémoires, registres), réécrites et fictives */
+ {tag:"Le départ",need:()=>P.step===0&&!kid()&&/catholique|orthodoxe/.test(P.rel),t:"Le départ",d:()=>`À l'église de ${place().n}, le curé bénit ton bâton de pèlerin et ta besace. Avant de partir, la coutume veut qu'on règle ses affaires : beaucoup ne reviennent pas.`,
+  ch:[["Faire ton testament devant le curé",{b:-2,f:+10},"Si tu ne reviens pas, tes proches sauront quoi faire de tes biens."],["Donner une partie de tes biens à l'église",{b:-8,f:+15,r:+5},"On priera pour toi pendant tout ton voyage."],["Partir sans rien régler",{r:-5},"On murmure dans ton dos que tu tentes le diable."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:0}},
+ {tag:"Le départ",need:()=>P.step===0&&!kid()&&/juif|musulman|cathare/.test(P.rel),t:"Le départ",d:()=>`Avant de quitter ${place().n}, tes proches te serrent dans leurs bras. Un voyage si long, pour quelqu'un comme toi, est un vrai danger.`,
+  ch:[["Coudre tes pièces dans l'ourlet de ton manteau",{r:+5},"Personne ne devinera ton petit trésor."],["Emporter une lettre de recommandation",{b:-2,r:+10},"Un notable signe une lettre qui pourra t'ouvrir des portes."]],auto:{prudent:0,pieux:1,audacieux:1,rusé:0}},
+ {tag:"Ferveur",need:()=>P.sexe==="F"&&ca()>=20&&P.rel==="catholique"&&P.f>=55,t:"Les larmes",d:()=>`Pendant la messe à ${place().n}, en pensant à la Passion du Christ, des sanglots te secouent si fort que toute l'église se retourne. Les autres pèlerins sont agacés.`,
+  ch:[["Te retenir de pleurer",{f:-5,r:+5},"Ta gorge est nouée jusqu'au soir."],["Laisser couler tes larmes",{f:+10,r:-10},"Les pèlerins menacent de partir sans toi. Une vieille femme, elle, te prend la main."],["Sortir prier seule dehors",{f:+5},"Le vent sur ton visage te calme."]],auto:{prudent:0,pieux:1,audacieux:1,rusé:2}},
+ {tag:"Enfance",need:()=>kid()&&!small()&&P.tut&&P.tut.alive&&/maître|moine/.test(P.tut.role),t:"Le maître frappe",d:()=>`À ${place().n}, tu as renversé la cruche de vin. ${P.tut.nom} lève sa baguette : chez les maîtres, on apprend à coups de verges.`,
+  ch:[["Encaisser sans un mot",{s:-5,r:+5},"Tu as mal, mais il te regarde un peu autrement ensuite."],["T'enfuir dans la nuit",{s:-5},"Tu cours sans te retourner. Te voilà seul{e} au monde.",{runaway:1}],["Prier saint Jacques de te protéger",{f:+5,s:-3},"Le coup tombe quand même. Mais moins fort, il te semble."]],auto:{prudent:0,pieux:2,audacieux:1,rusé:0}},
+ {tag:"Religion juive",need:()=>P.rel==="juif"&&!kid()&&(P.signe==="sait lire"||/marchand|médecin/.test(P.metier+P.why)),t:"Le carnet de route",d:()=>`À ${place().n}, tu notes dans ton carnet combien de familles juives vivent ici, le nom du rabbin et le prix du pain, comme le font les voyageurs avisés.`,
+  ch:[["Envoyer une lettre aux tiens",{b:-1,r:+5},"Un marchand la portera jusqu'à chez toi."],["Garder tes notes pour plus tard",{f:+5},"Un jour, peut-être, quelqu'un lira ton voyage."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:1}},
+ {tag:"Religion musulmane",need:()=>P.rel==="musulman"&&!kid()&&place().l!=="es",t:"Le médecin des Francs",d:()=>`À ${place().n}, un médecin chrétien veut soigner un paysan à la jambe enflée en la coupant à la hache. Toi, chez les tiens, tu as vu guérir ce mal avec un simple cataplasme.`,
+  ch:[["Proposer ton remède",{r:"±"},"Tout le monde te regarde. Si le paysan meurt, on t'accusera."],["Te taire",{f:-5},"Tu entends le coup de hache depuis la rue."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:1}},
+ {tag:"Vie du village",need:()=>/oc|eu/.test(place().l)&&!small()&&Math.random()<.4,t:"Au coin du feu",d:()=>`Le soir, dans une maison de ${place().n}, les femmes s'épouillent les unes les autres au coin du feu et racontent tous les secrets du village.`,
+  ch:[["T'asseoir avec elles et écouter",{r:+5,s:+5},"Tu apprends qui fréquente qui, et qui l'inquisiteur a convoqué."],["Aller dormir dans un coin",{s:+8},"Le feu crépite, les voix s'éloignent."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ {tag:"Montagne",need:()=>/Saint-Jean-Pied-de-Port|Roncevaux|Pampelune|Auch|Lectoure/.test(place().n)&&!small(),t:"Les bergers",d:()=>`Près de ${place().n}, des bergers conduisent leurs troupeaux vers les estives. Ils connaissent tous les sentiers de la montagne.`,
+  ch:[["Marcher avec eux",{s:+5,f:+5},"Ils partagent leur fromage et t'apprennent à lire le ciel.",{day:2}],["Garder ta route",{},"Leurs clochettes s'éloignent dans le brouillard."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
+ {tag:"Veuvage",need:()=>/veuve/.test(P.metier),t:"Les créanciers",d:()=>`À ${place().n}, deux hommes te rattrapent : ton défunt mari leur devait de l'argent, disent-ils, et une veuve paie les dettes de son époux.`,
+  ch:[["Payer pour avoir la paix",{b:-10},"Tu ne sauras jamais s'ils disaient vrai."],["Plaider ta cause devant le prévôt",{r:"±"},"Une femme qui parle haut devant un juge… on écoute, ou on se moque."],["Leur échapper dans la foule",{s:-5,r:-5},"Tu te faufiles entre les étals."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}},
+ {tag:"Hospitalité",need:()=>P.s<60&&!small(),t:"Trois nuits, pas plus",d:()=>`À l'hôpital des pèlerins de ${place().n}, la règle est stricte : trois nuits au plus. Mais tu es encore faible.`,
+  ch:[["Supplier le frère hospitalier",{r:"±",s:+5},"Il soupire, regarde ta mine…"],["Repartir comme le veut la règle",{s:-5,f:+5},"Tu reprends la route, les jambes en coton."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ {tag:"Faux pèlerin",need:()=>!small()&&Math.random()<.25,t:"Un pèlerin trop aimable",d:()=>`Un homme en manteau de pèlerin, coquille au chapeau, te propose de faire route ensemble depuis ${place().n}. Mais ses mains ne connaissent pas le bâton, et ses yeux fixent ta besace.`,
+  ch:[["Faire route avec lui",{b:"±"},"Il est drôle, il connaît mille histoires…"],["Prétexter une prière et le laisser partir",{f:+5},"Il s'éloigne en haussant les épaules."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:1}},
+ {tag:"Auberge",need:()=>!kid()&&P.b>=5&&Math.random()<.3,t:"L'aubergiste",d:()=>`À ${place().n}, l'aubergiste te sert un vin trouble et réclame un prix exorbitant. Les guides de pèlerins le disent bien : certains trichent sur les mesures.`,
+  ch:[["Payer sans discuter",{b:-5},"Le vin te donne mal à la tête toute la nuit."],["Exiger qu'il mesure devant toi",{r:"±",b:-2},"Toute la salle regarde…"],["Partir sans rien boire",{s:-3},"Une nuit sous un arbre, mais ta bourse est intacte."]],auto:{prudent:0,pieux:2,audacieux:1,rusé:1}},
+ {tag:"Nouvelles du pays",need:()=>!kid()&&P.step>=3&&Math.random()<.4,t:"Nouvelles du pays",d:()=>`À ${place().n}, un pèlerin qui rentre chez lui vient de ta région. Il a des nouvelles de chez toi.`,
+  ch:[["Lui demander des nouvelles",{f:"±"},"Tu retiens ton souffle…"],["Lui confier un message pour les tiens",{b:-1,r:+5},"Il promet de passer chez toi."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Carême",need:()=>P.rel==="catholique"&&!kid()&&P.step>=1&&P.step<=7,t:"Le Carême",d:()=>`C'est le Carême. À ${place().n}, on ne mange ni viande ni œufs pendant quarante jours. Un fermier t'offre pourtant du lard, en cachette.`,
+  ch:[["Refuser et jeûner",{s:-5,f:+10},"Ton ventre crie, ton âme est en paix."],["Manger le lard en silence",{s:+8,f:-10},"Tu te confesseras plus tard. Peut-être."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ {tag:"Corps",need:()=>P.step>=2&&!small()&&Math.random()<.3,t:"Les poux",d:()=>`Depuis ${place().n}, tu te grattes jour et nuit : poux, puces et gale, les compagnons de tous les pèlerins.`,
+  ch:[["Acheter un onguent à l'apothicaire",{b:-2,s:+5},"Ça brûle, mais ça calme."],["Te laver à la rivière",{s:"±"},"L'eau est glacée…"],["Faire avec",{s:-5},"Comme tout le monde."]],auto:{prudent:0,pieux:2,audacieux:2,rusé:1}},
+ {tag:"Saltimbanques",need:()=>!small()&&Math.random()<.25,t:"Le montreur d'ours",d:()=>`Sur la place de ${place().n}, un montreur fait danser un ours enchaîné au son du tambourin. La foule rit.`,
+  ch:[["Regarder et donner une piécette",{b:-1,s:+5},"Pour une heure, tu oublies la route."],["Passer ton chemin",{},"Les rires s'éteignent derrière toi."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:1}},
+ {tag:"Marchand",need:()=>/marchand/.test(P.metier)&&cy()<1307,t:"La lettre des Templiers",d:()=>`À la commanderie du Temple de ${place().n}, on te propose de déposer ton argent contre une lettre : tu le retrouveras dans une autre maison de l'ordre.`,
+  ch:[["Déposer ton argent",{b:-3,r:+5},"Plus de brigand qui puisse te dépouiller.",{safe:1}],["Garder ta bourse sur toi",{},"Tu préfères sentir le poids de tes pièces."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
+ {tag:"Infirmité",need:()=>/boiteux|borgne/.test(P.signe)&&P.rel==="catholique",t:"Le saint guérisseur",d:()=>`À ${place().n}, on dit que les reliques d'un saint guérissent les infirmes. Des béquilles sont accrochées par dizaines près de l'autel.`,
+  ch:[["Passer la nuit en prière près du tombeau",{f:+15,s:"±"},"À l'aube, tu te lèves…"],["Ne pas trop espérer",{},"Tu as appris à vivre ainsi."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ /* seul au monde */
+ {tag:"Seul{e} au monde",need:()=>kid()&&!small()&&P.tut&&!P.tut.alive,t:"La faim",d:()=>`Depuis deux jours, tu n'as rien mangé. À ${place().n}, l'odeur du pain chaud te tord le ventre.`,
+  ch:[["Mendier devant le four",{s:+5,r:-5},"Le boulanger finit par te jeter une croûte brûlée."],["Voler une miche",{s:+15,r:"±"},"Tu cours, la miche contre toi…"],["Manger des baies dans les haies",{s:"±"},"Rouges, noires… lesquelles sont bonnes ?"]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ {tag:"Seul{e} au monde",need:()=>kid()&&!small()&&P.tut&&!P.tut.alive,t:"La nuit dehors",d:()=>`La nuit tombe sur ${place().n}. Il fait froid et tu n'as nulle part où dormir.`,
+  ch:[["Dormir sous le porche de l'église",{s:-5,f:+5},"Le sacristain te réveille à coups de balai avant l'aube."],["Te glisser dans une étable",{s:+5,r:"±"},"La chaleur des bêtes… tant que le fermier ne te trouve pas."],["Marcher toute la nuit",{s:-10},"Les bruits de la forêt te font sursauter à chaque pas."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}},
+ {tag:"Seul{e} au monde",need:()=>kid()&&!small()&&P.tut&&!P.tut.alive,t:"Les enfants perdus",d:()=>`Près du marché de ${place().n}, une bande d'enfants sans famille te repère. Le plus grand te propose de rester avec eux.`,
+  ch:[["Les rejoindre",{s:+10,f:-5,r:-5},"À plusieurs, on vole mieux et on a moins froid.",{comp:1}],["Rester seul{e}",{s:-5},"Tu préfères ne compter que sur toi."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ {tag:"Seul{e} au monde",need:()=>kid()&&!small()&&P.tut&&!P.tut.alive,t:"Un homme trop gentil",d:()=>`À ${place().n}, un homme te sourit, te donne une pomme et propose de t'emmener « là où on mange tous les jours ».`,
+  ch:[["Le suivre",{r:"±",s:-5},"Il a l'air si gentil…"],["T'enfuir en courant",{s:-5},"Tu ne te retournes pas."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:1}},
+ {tag:"Seul{e} au monde",need:()=>kid()&&P.tut&&!P.tut.alive,t:"La veuve du village",d:()=>`Une veuve de ${place().n} te regarde depuis plusieurs jours. Elle s'approche : « Tu n'as personne, toi ? »`,
+  ch:[["Accepter qu'elle te garde",{s:+15,f:+5},"Une soupe, un lit de paille, une main sur ta tête. Elle te ramènera sur le chemin au printemps.",{tut:{role:"tante",nom:"une veuve du village",sx:"F"},day:90}],["Te méfier et partir",{s:-5},"Tu as appris à ne faire confiance à personne."]],auto:{prudent:1,pieux:0,audacieux:1,rusé:1},fate:true},
+ {tag:"Seul{e} au monde",need:()=>small()&&P.tut&&!P.tut.alive,t:"Le froid de la nuit",d:()=>`Tu es tout petit{e}… La nuit tombe sur ${place().n} et personne ne te tient la main.`,
+  ch:[["Une femme te ramasse sous son manteau",{s:+10},"Elle te réchauffe toute la nuit et te laisse au matin devant l'hôpital.",{tut:{role:"maître",nom:"les frères de l'hôpital",sx:"H"}}],["Un chien errant se couche contre toi",{s:-5},"Sa chaleur te sauve peut-être la vie."],["Personne ne s'arrête",{s:-20},"Le matin te trouve grelottant{e}, mais en vie."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0},fate:true},
+ /* métiers et signes */
+ {tag:"Chevalier déchu",need:()=>P.metier==="chevalier déchu",t:"Le défi",d:()=>`À ${place().n}, un jeune chevalier reconnaît ton blason effacé et te provoque en duel.`,
+  ch:[["Accepter le duel",{s:"±",r:+15},"Les épées se croisent…"],["Refuser, tu as renoncé aux armes",{f:+10,r:-10},"On ricane. Toi, tu restes en paix."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:1}},
+ {tag:"Ménestrel",need:()=>P.metier==="ménestrel",t:"Chanter pour ton pain",d:()=>`La taverne de ${place().n} est pleine. Le patron propose un repas contre une chanson.`,
+  ch:[["Chanter une chanson de geste",{s:+10,r:+10},"La salle reprend le refrain en chœur."],["Chanter une satire contre le seigneur",{b:"±",r:+5},"Les rires éclatent… mais un homme du seigneur est dans la salle."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ {tag:"Guérisseuse",need:()=>P.metier==="guérisseuse",t:"L'enfant malade",d:()=>`À ${place().n}, une mère te supplie de sauver son enfant brûlant de fièvre.`,
+  ch:[["Soigner l'enfant avec tes herbes",{r:"±",f:+5},"L'enfant passe la nuit… ou pas. Et si on t'accusait de sorcellerie ?"],["Lui conseiller d'aller voir le curé",{},"Tu t'éloignes, le cœur serré."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Forgeron",need:()=>P.metier==="forgeron",t:"La forge du village",d:()=>`Le forgeron de ${place().n} est malade. Les chevaux attendent d'être ferrés.`,
+  ch:[["Prendre sa place pour la journée",{b:+10,s:-5,r:+10},"Le village t'en est reconnaissant."],["Continuer ta route",{},"Les chevaux attendront."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}},
+ {tag:"Sait lire",need:()=>P.signe==="sait lire"||P.learn,t:"La lettre",d:()=>`Un paysan de ${place().n} a reçu une lettre et ne sait pas la lire. Il te la tend.`,
+  ch:[["La lire honnêtement",{r:+10},"C'est une bonne nouvelle : un héritage. Le paysan partage son vin avec toi."],["Inventer un contenu qui t'arrange",{b:+8,f:-10},"Le paysan te donne de l'argent pour « porter la réponse »."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:1}},
+ {tag:"Boiteux",need:()=>P.signe==="boiteux"&&!small(),t:"Le chemin de montagne",d:()=>`Après ${place().n}, le sentier devient raide. Ta jambe te fait souffrir.`,
+  ch:[["Acheter un âne",{b:-10,s:+10},"L'âne est têtu, mais solide."],["Prendre le temps",{},"Deux jours de plus.",{day:2}]],auto:{prudent:1,pieux:1,audacieux:1,rusé:0}},
+ {tag:"Voix d'or",need:()=>P.signe==="voix d'or"&&!small(),t:"La messe",d:()=>`À ${place().n}, le chantre est malade. On t'a entendu{e} fredonner : le curé te demande de chanter.`,
+  ch:[["Chanter le Salve Regina",{f:+10,r:+15},"Des fidèles pleurent. On te donne une aumône."],["Refuser, trop timide",{},"Le curé chante faux."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:0}},
+ {tag:"Très grand",need:()=>P.signe==="très grand"&&!kid(),t:"Le marchand inquiet",d:()=>`Un marchand de ${place().n} voit ta taille et veut t'engager comme garde jusqu'à l'étape suivante.`,
+  ch:[["Accepter",{b:+10},"Le voyage se fait sans encombre, et payé."],["Refuser",{},"Le marchand part seul."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ {tag:"Langue étrangère",need:()=>foreign()&&!small(),t:"Personne ne te comprend",d:()=>`À ${place().n}, personne ne parle ta langue. Tu cherches un endroit où dormir.`,
+  ch:[["Mimer avec les mains",{r:"±"},"Les gens te regardent faire…"],["Chercher un autre pèlerin qui traduit",{b:-2},"Un Allemand bavard te sert d'interprète contre une chopine."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:1}}
+];
+
+/* ---------- Événements de la route ---------- */
+const E=[
+ {c:"Rencontre",t:"Un marchand louche",d:()=>`À ${place().n}, un marchand te propose une relique « authentique » de saint Jacques contre 5 pièces.`,
+  ch:[["Acheter la relique",{b:-5,f:+10},"Elle sent le bois de chêne… mais tu pries avec ferveur."],["Refuser poliment",{},"Le marchand crache par terre et s'en va."],["Dénoncer l'escroc",{r:+10,s:-10},"Les gardes l'emmènent, mais ses complices t'attendent au coin de la rue."]],auto:{prudent:1,audacieux:2,pieux:0,rusé:2}},
+ {c:"Danger",t:"Des brigands sur la route",d:()=>`Entre ${place().n} et l'étape suivante, trois brigands vous barrent le chemin forestier.`,
+  ch:[["Donner ta bourse",{b:-10},"Ils prennent l'argent et te laissent passer."],["Te défendre avec ton bâton",{s:-25,r:+10},"Couvert{e} de bleus, mais vainqueur."],["Faire un long détour",{s:-5},"Une journée de plus, sans mauvaise rencontre."]],auto:{prudent:2,audacieux:1,pieux:0,rusé:2}},
+ {c:"Rencontre",t:"Un compagnon de route",d:()=>`Un autre pèlerin en route vers Compostelle demande à marcher avec toi.`,comp:true,
+  ch:[["L'accepter",{f:+10,b:-3},"Vous partagez le pain et les histoires."],["Refuser, tu préfères marcher seul{e}",{},"Il reprend la route, un peu déçu."]],auto:{prudent:1,audacieux:0,pieux:0,rusé:1}},
+ {c:"Nature",t:"L'orage",d:()=>`Un violent orage éclate au-dessus de ${place().n}. La rivière monte.`,
+  ch:[["Traverser vite le gué",{s:-15},"Tu glisses, tu bois la tasse, mais tu passes."],["T'abriter dans une grange",{b:-2},"Le fermier fait payer la paille, mais tu dors au sec."],["Attendre sous un arbre en priant",{f:+5,s:-10},"La foudre tombe à quelques pas. Un signe ?"]],auto:{prudent:1,audacieux:0,pieux:2,rusé:1}},
+ {c:"Ville",t:"Une auberge animée",d:()=>`À ${place().n}, l'aubergiste te propose un lit et une partie de dés avec des soldats.`,
+  ch:[["Jouer aux dés",{b:"±",r:-5},"Les dés roulent…"],["Dormir tôt",{s:+15},"Une vraie nuit de sommeil."],["Écouter les nouvelles",{r:+5},"Les soldats parlent d'une guerre qui approche."]],auto:{prudent:1,audacieux:0,pieux:1,rusé:2},adult:true},
+ {c:"Mystère",t:"La chapelle abandonnée",d:()=>`Près de ${place().n}, une chapelle en ruine. Une lumière brille derrière l'autel.`,
+  ch:[["Entrer voir",{f:+15,s:-5},"Une ermite y vit. Elle te bénit et te donne un remède."],["Passer ton chemin",{},"Tu ne sauras jamais."]],auto:{prudent:1,audacieux:0,pieux:0,rusé:0}},
+ {c:"Danger",t:"La fièvre",d:()=>`Depuis ${place().n}, tu tousses et tu brûles de fièvre.`,
+  ch:[["T'arrêter à l'hospice",{s:+20,b:-5},"Les frères hospitaliers te soignent pendant trois jours.",{day:3}],["Continuer coûte que coûte",{s:-25,f:+5},"Chaque pas tremble."]],auto:{prudent:0,audacieux:1,pieux:1,rusé:0}},
+ {c:"Nature",t:"Le loup",d:()=>`Dans les collines après ${place().n}, un loup te suit depuis une heure.`,
+  ch:[["Allumer un feu",{b:-1},"Le loup reste à distance toute la nuit."],["Lui lancer ton pain",{s:-5},"Le loup disparaît. Ventre vide ce soir."],["Le chasser au bâton",{s:"±"},"Le combat est rapide…"]],auto:{prudent:0,audacieux:2,pieux:1,rusé:1}},
+ {c:"Rencontre",t:"Le mendiant",d:()=>`À l'entrée de ${place().n}, un mendiant aveugle tend la main vers toi.`,
+  ch:[["Lui donner 3 pièces",{b:-3,f:+10,r:+5},"Une femme qui a tout vu t'offre le gîte."],["Partager ton repas",{s:-5,f:+5},"Vous mangez ensemble au bord du chemin."],["Passer sans t'arrêter",{f:-5},"Ça te trotte dans la tête toute la journée."]],auto:{prudent:2,audacieux:2,pieux:0,rusé:2}}
+];
+
+/* ---------- Mort du tuteur : qui va te recueillir ? ---------- */
+function orphanEvent(cause,alone){
+ const {n}=place(),t=P.tut,qui=`${["mère","tante","grand-mère"].includes(t.role)?"Ta":"Ton"} ${t.role==="moine"?"protecteur, frère "+t.nom.replace("frère ",""):t.role+", "+t.nom}`;
+ const lui=t.sx==="F"?"elle":"lui";
+ const ch=[];
+ if(alone){
+  /* le destin a décidé : personne ne viendra */
+  if(small()){
+   ch.push(["Pleurer au bord du chemin",{s:-10,r:"±"},"Des gens passent. La plupart détournent les yeux…"]);
+   ch.push(["Te blottir sous le porche de l'église",{s:-5,f:+5},"Une vieille femme te glisse un quignon de pain sans s'arrêter."]);
+   ch.push(["Suivre de loin d'autres pèlerins",{s:-15},"Tes petites jambes n'en peuvent plus, mais tu ne les perds pas de vue."]);
+  }else{
+   ch.push(["Mendier à la porte des églises",{b:+2,s:-5,f:+5},"Quelques piécettes, des regards de pitié… et des coups de pied aussi."]);
+   ch.push(["Continuer seul{e} vers Compostelle",{s:-10,f:+10},"Tu as promis. Tu iras jusqu'au bout, pour "+lui+"."]);
+   ch.push(["Voler pour manger",{s:+5,r:"±"},"Un pain chaud sous ta chemise… si personne ne t'a vu{e}."]);
+  }
+  return {c:"Deuil",tag:"Seul"+g("","e")+" au monde",t:`${qui.split(",")[0]} est mort${t.sx==="F"?"e":""}`,id:"orphan",fate:small(),
+   d:()=>`À ${n}, ${qui.charAt(0).toLowerCase()+qui.slice(1)} est mort${t.sx==="F"?"e":""} ${cause}. Tu as ${ca()} ans. Personne ne vient te chercher : tu es seul{e} au monde, et il va falloir survivre.`,
+   ch,auto:{prudent:1,pieux:1,audacieux:0,rusé:2},orphan:true};
+ }
+ if(P.rel==="juif")ch.push(["Être recueilli{e} par la communauté juive de "+n,{s:+10,f:+10},"Une famille de la rue des Juifs te prend chez elle. Elle connaît un marchand qui va jusqu'en Galice.",{tut:{role:"oncle",nom:"un marchand juif",sx:"H"}}]);
+ else if(P.rel==="musulman")ch.push(["Être recueilli{e} par des musulmans de "+n,{s:+10,f:+10},"Un artisan mudéjar te prend sous son toit.",{tut:{role:"maître",nom:"un artisan",sx:"H"}}]);
+ else ch.push(["Rester à l'hôpital des pèlerins "+(/^[AEIOUÉÈÁÍÓÚaeiou]/.test(n)?"d'":"de ")+n,{s:+10},"Les frères te nourrissent. Au printemps, ils te confient à une troupe de pèlerins qui va jusqu'à Compostelle.",{tut:{role:"maître",nom:"une troupe de pèlerins",sx:"H"},day:60}]);
+ ch.push(["Suivre un couple de pèlerins qui te prend en pitié",{f:+5},"Ils n'ont pas d'enfant. Ils te tiennent la main sur la route.",{tut:{role:"mère",nom:"une pèlerine au grand cœur",sx:"F"}}]);
+ if(P.rel==="catholique"&&cy()<1300)ch.push(["Être donné{e} à un monastère comme "+g("oblat","oblate"),{f:+20},"Tu passeras ta vie derrière les murs de l'abbaye. Ton pèlerinage s'arrête ici.",{end:"Tu ne verras jamais Compostelle : tu grandis au monastère, et tu prieras toute ta vie pour "+t.nom+"."}]);
+ else if(P.step<=2)ch.push(["Être ramené{e} chez ta famille, au pays",{s:+5},"Un voisin te ramène chez une tante. Ton pèlerinage s'arrête ici.",{end:"Ramené"+g("","e")+" au pays, tu grandis chez ta tante. Un jour, peut-être, tu reprendras la route."}]);
+ if(small())ch.push(["Personne ne te prend",{s:-10},"Les adultes discutent, puis s'éloignent un à un. Tu restes seul{e} sur la place."]);
+ else ch.push(["Refuser tout le monde et partir seul{e}",{f:+5,s:-5},"Tu prends le bâton de "+t.nom+" et tu reprends la route, seul{e}."]);
+ return {c:"Deuil",tag:"Orphelin"+g("","e"),t:`${qui.split(",")[0]} est mort${t.sx==="F"?"e":""}`,id:"orphan",fate:true,
+  d:()=>`À ${n}, ${qui.charAt(0).toLowerCase()+qui.slice(1)} est mort${t.sx==="F"?"e":""} ${cause}. Tu as ${ca()} ans et tu es seul{e} au monde. ${small()?"Tu es trop petit"+g("","e")+" pour décider : ton destin est entre les mains des autres.":"Qui va te recueillir ? Peut-être personne."}`,
+  ch,auto:{prudent:0,pieux:0,audacieux:ch.length-1,rusé:ch.length-1},orphan:true};
+}
+/* ---------- Affichage ---------- */
+const SK={claire:"#f0c9a8",mate:"#b98457",noire:"#5b3a26"},HR={bruns:"#4a2c1a",noirs:"#1c1512",châtains:"#7a4a26",blonds:"#d9b45a",roux:"#c2521b"};
+function portrait(){
+ const a=ca(),s=SK[P.peau],h=a>=55?"#bdb6ad":HR[P.chev],robe=P.rel==="juif"?"#3a4f7a":P.rel==="musulman"?"#e8e0cc":P.rel==="cathare"?"#1f1a1a":"#6b4a2e";
+ const k=a<7?.62:a<14?.8:1;
+ const long=P.sexe==="F"&&a>=7?`<path d="M30 40 Q28 78 36 84 L60 84 Q68 78 66 40Z" fill="${h}"/>`:"";
+ return `<svg viewBox="0 0 96 120" aria-label="Ton portrait"><g transform="translate(${48-48*k} ${120-120*k}) scale(${k})">${long}<path d="M18 120 Q20 86 48 82 Q76 86 78 120Z" fill="${robe}"/><circle cx="48" cy="52" r="20" fill="${s}"/><path d="M28 50 Q30 28 48 28 Q66 28 68 50 Q60 38 48 38 Q36 38 28 50Z" fill="${h}"/><circle cx="41" cy="53" r="2" fill="#2a1a12"/><circle cx="55" cy="53" r="2" fill="#2a1a12"/>${P.signe==="cicatrice au visage"?'<path d="M56 46 L62 62" stroke="#8a3a2a" stroke-width="2"/>':""}${P.signe==="borgne"?'<path d="M36 50 L46 50" stroke="#111" stroke-width="5"/>':""}${a>=7?'<path d="M62 96 q6 -6 12 0 q-6 8 -12 0Z" fill="#f2e6c8"/>':""}</g></svg>`;
+}
+function diff(){
+ let d=0;const why=[];const add=(n,t)=>{d+=n;why.push(t)};const a=ca();
+ if(a<7)add(4,"tout petit"+g("","e"));else if(a<14)add(2,"enfant");
+ if(P.tut&&!P.tut.alive&&a<14)add(2,"orphelin"+g("","e"));
+ if(P.sexe==="F"&&a>=14)add(2,"femme");
+ if(a>=61)add(3,"vieillesse");else if(a>=46)add(1,"âge");
+ if(P.rel==="juif")add(3,g("juif","juive"));
+ if(P.rel==="musulman")add(P.reg.startsWith("Castille")?2:4,g("musulman","musulmane"));
+ if(P.rel==="cathare")add(P.year>=1233?4:1,"cathare");
+ if(P.rel==="orthodoxe")add(1,"rite d'Orient");
+ if(P.chev==="roux")add(1,g("roux","rousse"));
+ if(P.peau==="noire")add(2,"peau noire");
+ if(P.peau==="mate"&&!/Castille|Italie/.test(P.reg))add(1,"peau mate");
+ if(P.far)add(2,g("étranger","étrangère"));
+ if(/boiteux|borgne/.test(P.signe))add(1,P.signe);
+ if(/mendiant/.test(P.metier))add(1,"sans argent");
+ const lv=d<=1?["Facile",1]:d<=3?["Normale",2]:d<=6?["Difficile",3]:["Très difficile",4];
+ return {lv,why};
+}
+/* ---------- Histoire ---------- */
+function histPick(){
+ const {n,l}=place(),y=cy();
+ const zoneOK=z=>z==="@*"||z.includes("@"+l)||(l==="eu"&&z.includes("@es"));
+ const whoOK=h=>!h[5]||h[5].split("|").includes(P.rel);
+ const idx=H.map((h,i)=>i);
+ const live=idx.filter(i=>{const h=H[i];return !P.seen.has("h"+i)&&y>=h[0]-1&&y<=h[1]+1&&(h[2]===n||(h[2].startsWith("@")&&zoneOK(h[2])))});
+ const mine=live.filter(i=>H[i][5]&&whoOK(H[i]));
+ /* les légendes et les grands moments de la ville passent avant la vie de l'époque */
+ const local=live.filter(i=>H[i][2]===n&&H[i][1]-H[i][0]<=60);
+ if(mine.length)return {t:"h",i:pick(mine),past:false};
+ if(local.length&&Math.random()<.6)return {t:"h",i:pick(local),past:false};
+ if(live.length)return {t:"h",i:pick(live),past:false};
+ const old=idx.filter(i=>H[i][2]===n&&!P.seen.has("h"+i)&&y>H[i][1]+1&&y-H[i][1]<120);
+ if(old.length)return {t:"h",i:pick(old),past:true};
+ return null;
+}
+function histFrom(i,past){
+ const h=H[i],{n}=place(),y=cy();
+ const whoOK=!h[5]||h[5].split("|").includes(P.rel);
+ const k=KIND[h[3]]||KIND.politique,targeted=h[5]&&whoOK&&/persecution|massacre/.test(h[3]);
+ const kk=targeted?KIND.menace:k,leg=h[3]==="legende";
+ const span=leg?"légende":h[1]-h[0]>60?"vie de l'époque":h[0]===h[1]?h[0]:h[0]+"–"+h[1];
+ const txt=h[4].charAt(0).toLowerCase()+h[4].slice(1);
+ return {id:"h"+i,c:(targeted?"Danger pour toi":k.c)+" · "+(past?"souvenir de "+h[0]:span),t:past?"Les anciens racontent":targeted?"Ta vie est menacée":leg?"Ce qu'on raconte ici":"L'histoire en marche",
+  d:()=>past?`À ${n}, un vieil homme te raconte : « En ${h[0]}, ${txt} »`:(targeted?`À ${n}, tu l'apprends avec effroi : ${txt} Et tu es des leurs.`:leg?`À ${n}, au coin du feu. ${h[4]}`:`${n}, an de grâce ${y}. ${h[4]}`),
+  ch:past||leg?KIND.legende.ch:kk.ch,auto:past||leg?KIND.legende.auto:kk.auto};
+}
+function holyYear(y){const a=Math.floor((14-7)/12),yy=y+4800-a,m=7+12*a-3,j=25+Math.floor((153*m+2)/5)+365*yy+Math.floor(yy/4)-32083;return (j+1)%7===0}
+
+/* ---------- Moteur : le personnage vit seul, tu n'interviens que sur les choix importants ---------- */
+const PACE={demo:{ev:[5,12],urg:[2,4],ans:25},rapide:{ev:[40,100],urg:[10,20],ans:90},reel:{ev:[3600,4*3600],urg:[10*60,50*60],ans:2*3600}};
+/* gravité : après un événement grave, la suite peut arriver en moins d'une heure */
+const GRAVE=/Bataille|Siège|Massacre|Exécution|Danger pour toi|Deuil|Épidémie|Suite/;
+const LATER={
+ demande2:{c:"Suite",t:"La réponse",d:()=>`Avant que tu ne quittes ${place().n}, on vient te chercher : quelqu'un attend ta réponse, les yeux rougis d'avoir mal dormi.`,
+  ch:[["Rester et te marier",{s:+10,f:-5},"Tu poses ton bâton de pèlerin. Une autre vie commence.",{end:"Tu ne verras jamais Compostelle : tu restes, tu te maries, et tu racontes souvent à tes enfants le pèlerinage que tu n'as jamais fini."}],["Repartir, le cœur serré",{f:+10},"Tu ne te retournes qu'une fois, au bout du chemin."],["Promettre de revenir",{f:+5},"« Je reviendrai après Compostelle. » On te croit… ou on fait semblant."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:2}}
+};
+const nextDelay=()=>{const u=P.urgent;P.urgent=false;return rnd(...(u?pace().urg:pace().ev))*1000};
+const FOLLOW={
+ blesse:{c:"Suite",t:"Tes blessures",d:()=>`Quelques heures plus tard, près de ${place().n}, tes plaies te brûlent et la fièvre monte.`,
+  ch:[["Chercher un barbier-chirurgien",{b:-5,s:+15},"Il lave la plaie au vin, la recoud et te fait payer cher."],["Prier saint Jacques et serrer les dents",{f:+5,s:"±"},"La nuit sera longue…"],["Continuer la route malgré tout",{s:-10},"Chaque pas réveille la douleur."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:0}},
+ traque:{c:"Suite",t:"On te recherche",d:()=>`Peu après, à la sortie de ${place().n}, des hommes à cheval interrogent les paysans. Ils décrivent quelqu'un qui te ressemble.`,
+  ch:[["Quitter le chemin et couper à travers bois",{s:-8},"Deux jours de détour, mais tu les sèmes.",{day:2}],["Demander asile dans une église",{f:+5},"Nul ne peut te saisir dans un lieu saint. Tu attends qu'ils s'éloignent.",{day:1}],["Continuer tête basse",{r:"±"},"Ils passent tout près de toi…"]],auto:{prudent:0,pieux:1,audacieux:2,rusé:0}}
+};
+const IMPORTANT=/Bataille|Siège|Épidémie|Massacre|Persécution|Arrestation|Guerre|Révolte|Famine|Danger|Exécution|Deuil|Justice/;
+const FAST=/demo/.test(location.hash);
+const pace=()=>FAST?PACE.demo:PACE.reel;
+let VT=null;const now=()=>VT??Date.now();
+/* hasard reproductible : le futur peut être calculé à l'avance pour programmer les notifications */
+const _rand=Math.random;
+Math.random=()=>{if(typeof P==="undefined"||!P||P.rs==null)return _rand();let t=P.rs=(P.rs+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+function buildEvent(ref){
+ if(ref.t==="f")return FOLLOW[ref.k]||LATER[ref.k];
+ if(ref.t==="te")return TE[ref.i];
+ if(ref.t==="E")return E[ref.i];
+ if(ref.t==="h")return histFrom(ref.i,ref.past);
+ if(ref.t==="o")return orphanEvent(ref.cause,ref.alone);
+}
+function pickEvent(){
+ if(P.follow){const k=P.follow;P.follow=null;return {t:"f",k}}
+ if(kid()&&P.tut&&P.tut.alive&&P.step>0&&Math.random()<.12)return {t:"o",alone:Math.random()<.3,cause:pick(["d'une fièvre en trois jours","d'une chute dans un ravin","d'un flux de ventre","d'une plaie qui s'est infectée"])};
+ const tr=TE.map((e,i)=>[e,i]).filter(([e])=>e.need()&&!P.seen.has(e.t));
+ if(tr.length&&Math.random()<.4)return {t:"te",i:pick(tr)[1]};
+ if(Math.random()<.75){const h=histPick();if(h)return h}
+ const ok=E.map((e,i)=>[e,i]).filter(([e])=>!(e.adult&&kid()));return {t:"E",i:pick(ok)[1]};
+}
+const autoIdx=ev=>ev.fate?Math.floor(Math.random()*ev.ch.length):Math.min(ev.auto[P.temp]??0,ev.ch.length-1);
+const isImportant=(ref,ev)=>ref.t==="f"||ref.t==="te"||ref.t==="o"||IMPORTANT.test(ev.c||"")||/Danger pour toi/.test(ev.c||"");
+function step(t){
+ /* un nouvel épisode de la vie du personnage */
+ if(P.step>=9){arrive(t);return}
+ const ref=pickEvent(),ev=buildEvent(ref);
+ if(isImportant(ref,ev)){P.pending={ref,l:place().n,at:t,deadline:t+pace().ans*1000};P.notified=false}
+ else{applyChoice(ev,autoIdx(ev),"quiet",place().n);P.nextAt=t+nextDelay()}
+}
+function tick(){
+ if(!P||P.done||!P.revealed){draw();return}
+ const n0=P.log.length,p0=P.pending&&P.pending.at;
+ advance();
+ if(P.done&&!P.checked){P.checked=true;checkSucces()}
+ save();draw();
+ if(P.log.length!==n0||(P.pending&&P.pending.at)!==p0)syncNotifs();
+}
+function advance(){
+ let guard=0;
+ while(guard++<60&&!P.done){
+  const t=now();
+  if(P.pending){
+   if(t>=P.pending.deadline){autoDialogue();P.nextAt=P.pending.deadline+nextDelay();P.pending=null;continue}
+   break;
+  }
+  if(t>=P.nextAt){step(P.nextAt);continue}
+  break;
+ }
+}
+/* ---------- Dialogues : plusieurs choix d'affilée dans une même notification ---------- */
+function curNode(ev){let node=ev;for(const i of (P.pending.path||[])){node=node.ch[i][3].next}return node}
+const asEv=(ev,node)=>node===ev?ev:{...ev,ch:node.ch,auto:node.auto||ev.auto};
+function partial(ev,node,i,mode){
+ let [label,fx,txt]=node.ch[i];label=fmt(label);txt=fmt(txt);let extra="";
+ for(const k in fx){let v=fx[k];if(v==="±"){v=Math.random()<.5?-15:+15;extra=v>0?" Ça tourne bien !":" Ça tourne mal…";}P[k]+=v;}
+ P.s=Math.min(100,P.s);P.b=Math.max(0,P.b);P.f=Math.max(0,Math.min(100,P.f));P.r=Math.max(0,Math.min(100,P.r));
+ (P.marks=P.marks||[]).push(label);
+ P.log.push({day:P.day,lieu:P.pending.l,how:(mode==="you"?"ton choix : ":"sans réponse de ta part — tu as agi d'instinct : ")+label,txt:txt+extra,k:mode==="you"?"":"auto"});
+ (P.pending.path=P.pending.path||[]).push(i);(P.pending.trail=P.pending.trail||[]).push(label+(txt?" — "+txt+extra:""));
+}
+function autoDialogue(){
+ const ev=buildEvent(P.pending.ref);let node=curNode(ev);
+ for(let g=0;g<12;g++){const e2=asEv(ev,node),i=autoIdx(e2),c=node.ch[i];
+  if(c[3]&&c[3].next){partial(ev,node,i,"auto");node=c[3].next;continue}
+  applyChoice(e2,i,"auto",P.pending.l);break}
+}
+function answer(i){
+ if(!P.pending)return;
+ const ev=buildEvent(P.pending.ref),node=curNode(ev),c=node.ch[i];
+ if(c[3]&&c[3].next){partial(ev,node,i,"you");P.pending.deadline=Math.max(P.pending.deadline,now()+pace().ans*500);lastSig="";save();draw(true);syncNotifs();return}
+ applyChoice(asEv(ev,node),i,"you",P.pending.l);
+ P.pending=null;P.nextAt=now()+nextDelay();if(P.done&&!P.checked){P.checked=true;checkSucces()}save();draw(true);syncNotifs();
+}
+function applyChoice(ev,i,mode,l){
+ const a0=ca(),s0=P.s;
+ let [label,fx,txt,more={}]=ev.ch[i];label=fmt(label);txt=fmt(txt);let extra="";
+ for(const k in fx){let v=fx[k];if(v==="±"){v=Math.random()<.5?-15:+15;extra=v>0?" Ça tourne bien !":" Ça tourne mal…";}P[k]+=v;}
+ if((ev.comp&&i===0)||more.comp)P.comps.push(1);
+ if(more.learn)P.learn=true;
+ /* gravité et conséquences en chaîne */
+ const hurt=s0-P.s;
+ if(mode!=="quiet"&&(GRAVE.test(ev.c||"")||ev.orphan||hurt>=15))P.urgent=true;
+ if(mode!=="quiet"&&!/^Suite/.test(ev.c||"")&&hurt>=15&&Math.random()<.6)P.follow="blesse";
+ else if(mode!=="quiet"&&!/^Suite/.test(ev.c||"")&&/fuir|fuite|t'échapp|par les toits|Prendre la fuite|S'enfuir/i.test(label)&&Math.random()<.5){P.follow="traque";P.urgent=true}
+ if(ev.orphan)P.tut.alive=false;
+ if(more.tut)P.tut={...more.tut,alive:true};
+ if(more.runaway&&P.tut)P.tut.alive=false;
+ if(more.later)P.follow=more.later;
+ P.seen.add(ev.id&&ev.id!=="orphan"?ev.id:ev.t);
+ (P.marks=P.marks||[]).push(label);(P.met=P.met||[]).push(fmt(ev.t));
+ P.s=Math.min(100,P.s);P.b=Math.max(0,P.b);P.f=Math.max(0,Math.min(100,P.f));P.r=Math.max(0,Math.min(100,P.r));
+ P.step++;P.day+=1+rnd(2,8)+(more.day||0);
+ const who=kid()&&P.tut&&P.tut.alive&&!ev.orphan?tutTxt()+" a décidé : ":(ev.fate||small())?"Le destin a décidé : ":"Tu as agi d'instinct : ";
+ const how=mode==="you"?"ton choix : "+label:mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
+ P.log.push({day:P.day,lieu:l,how,txt:(mode==="quiet"?fmt(ev.d())+" ":"")+txt+extra,k:mode==="you"?"":mode==="auto"?"auto":"quiet"});
+ P.last={label,txt:txt+extra,mode};
+ if(ca()>a0)P.log.push({day:P.day,lieu:l,how:"anniversaire",txt:`Tu as maintenant ${ca()} ans.${ca()===14?" On te considère désormais presque comme un adulte.":""}`,k:"quiet"});
+ const a=ca(),seul=a<14&&P.tut&&!P.tut.alive,risk=seul?(a<7?.12:.03):a<1?.05:a<7?.025:a<46?.004:a<61?.012:.035;
+ if(more.end){P.done=true;P.log.push({day:P.day,lieu:l,how:"fin du voyage",txt:more.end,k:"dead"});}
+ else if(P.s<=0||Math.random()<risk){P.done=true;P.log.push({day:P.day,lieu:l,how:"fin du voyage",txt:P.s<=0?`À bout de forces, tu t'éteins au bord du chemin, à ${l}, à ${a} ans.`:a<7?`Une fièvre t'emporte en une nuit, à ${l}. Tu avais ${a<1?"quelques mois":a+" ans"}. On t'enterre dans le cimetière des pèlerins.`:`Ton cœur s'arrête dans ton sommeil, à ${l}, à ${a} ans. Ta coquille sera portée jusqu'à Compostelle par un autre pèlerin.`,k:"dead"});}
+}
+function arrive(t){
+ P.done=true;P.log.push({day:P.day,lieu:"Saint-Jacques-de-Compostelle",how:"arrivée",txt:`Après ${P.day} jours de route, tu t'agenouilles devant le tombeau de saint Jacques. Tu as ${ca()} ans.`+(cy()>=1179&&holyYear(cy())?` Cette année ${cy()}, la Saint-Jacques tombe un dimanche : c'est une année sainte, tous tes péchés sont pardonnés !`:""),k:""});
+}
+/* ---------- Sauvegarde : la vie continue même page fermée ---------- */
+function save(){try{if(P)localStorage.setItem("pelerin",JSON.stringify({...P,seen:[...P.seen]}));else localStorage.removeItem("pelerin")}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem("pelerin")||"null");if(!d||!d.nom)return false;d.seen=new Set(d.seen);P=d;return true}catch(e){return false}}
+/* ---------- Succès : quand ton destin croise celui d'une personne qui a vraiment vécu ---------- */
+const arrived=()=>P.log.some(l=>l.how==="arrivée");
+const mk=l=>(P.marks||[]).some(m=>m.startsWith(l));
+const met=t=>(P.met||[]).includes(t);
+const visited=n=>P.log.some(l=>l.lieu===n);
+const sawH=w=>[...P.seen].some(id=>id[0]==="h"&&H[+id.slice(1)]&&H[+id.slice(1)][4].includes(w));
+const SUCCES=[
+ {id:"kempe",n:"Sur les pas de Margery Kempe",bio:"Margery Kempe, bourgeoise anglaise et mère de quatorze enfants, partit pour Compostelle en 1417. Ses sanglots pendant les messes exaspéraient ses compagnons. Elle dicta sa vie, le plus ancien récit autobiographique en anglais.",test:()=>P.sexe==="F"&&mk("Laisser couler tes larmes")&&arrived()},
+ {id:"guibert",n:"L'enfance de Guibert de Nogent",bio:"Guibert de Nogent, moine picard du XIIe siècle, raconte dans ses mémoires les coups que lui donnait son précepteur, et l'affection qu'il lui garda pourtant toute sa vie.",test:()=>mk("Encaisser sans un mot")},
+ {id:"tudela",n:"Le carnet de Benjamin de Tudela",bio:"Benjamin de Tudela, voyageur juif de Navarre, parcourut l'Europe et l'Orient vers 1165 en notant, ville après ville, combien de familles juives y vivaient.",test:()=>met("Le carnet de route")&&arrived()},
+ {id:"usama",n:"Le regard d'Usama",bio:"Usama ibn Munqidh, prince et lettré syrien du XIIe siècle, raconte avec stupeur comment un médecin franc trancha à la hache la jambe d'un chevalier malade.",test:()=>met("Le médecin des Francs")},
+ {id:"pizan",n:"Le combat de Christine de Pizan",bio:"Veuve à vingt-cinq ans, Christine de Pizan plaida des années contre ceux qui réclamaient les dettes de son mari, avant de devenir la première femme à vivre de sa plume.",test:()=>mk("Plaider ta cause devant le prévôt")},
+ {id:"maury",n:"Le berger de Montaillou",bio:"Pierre Maury, berger cathare de Montaillou, mena toute sa vie ses troupeaux de part et d'autre des Pyrénées pour échapper à l'Inquisition.",test:()=>P.rel==="cathare"&&(mk("Marcher avec eux")||mk("Fuir par les toits"))},
+ {id:"roch",n:"Comme saint Roch",bio:"Selon la tradition, Roch, jeune Montpelliérain du XIVe siècle, parcourut les routes en pèlerin et soigna les pestiférés au péril de sa vie.",test:()=>mk("Rester aider les malades")&&arrived()},
+ {id:"picaud",n:"Le guide d'Aimery Picaud",bio:"On attribue à Aimery Picaud, clerc poitevin, le guide du pèlerin écrit vers 1140 : conseils pratiques, mises en garde… et beaucoup de méchancetés sur les Navarrais.",test:()=>(P.signe==="sait lire"||P.learn)&&visited("Pampelune")&&arrived()},
+ {id:"caumont",n:"Le voyage de Nompar de Caumont",bio:"Le seigneur gascon Nompar de Caumont fit le pèlerinage de Compostelle en 1417 et laissa le récit de son voyage, étape par étape.",test:()=>/Occitanie|Angleterre/.test(P.reg)&&visited("Roncevaux")&&arrived()&&cy()>=1400},
+ {id:"polo",n:"Le compagnon de cellule",bio:"En 1298, prisonnier des Génois, le Vénitien Marco Polo dicta le récit de ses voyages en Chine à son compagnon de cellule, Rustichello de Pise.",test:()=>sawH("Marco Polo")},
+ {id:"jeanne",n:"Témoin de la Pucelle",bio:"Jeanne, jeune paysanne lorraine, délivra Orléans en 1429, fit sacrer Charles VII, puis fut brûlée à Rouen en 1431. Des milliers de gens ordinaires l'ont croisée.",test:()=>sawH("Jeanne")},
+ {id:"vincent",n:"Les reliques de saint Vincent",bio:"Selon la tradition, en 1173, le corps de saint Vincent arriva à Lisbonne sur un navire escorté par deux corbeaux, aujourd'hui encore sur les armes de la ville.",test:()=>sawH("corbeaux")},
+ {id:"seul",n:"Seul contre le monde",bio:"Au Moyen Âge, des milliers d'enfants abandonnés survivaient seuls sur les routes. Presque aucun n'a laissé de trace écrite.",test:()=>P.an<14&&P.tut&&!P.tut.alive&&arrived()},
+ {id:"sainte",n:"L'année sainte",bio:"Depuis le XIIe siècle, quand la Saint-Jacques tombe un dimanche, les pèlerins qui arrivent à Compostelle obtiennent le pardon de tous leurs péchés.",test:()=>arrived()&&cy()>=1179&&holyYear(cy())},
+ {id:"loin",n:"Venu du bout du monde",bio:"Des pèlerins éthiopiens, arméniens ou grecs ont bel et bien traversé l'Europe médiévale, au grand étonnement des villages qu'ils traversaient.",test:()=>P.far&&arrived()}
+];
+const unlocked=()=>{try{return JSON.parse(flag("pelerin_succes")||"[]")}catch(e){return []}};
+function checkSucces(){
+ const have=unlocked(),fresh=SUCCES.filter(a=>!have.includes(a.id)&&(()=>{try{return a.test()}catch(e){return false}})());
+ if(fresh.length){flag("pelerin_succes",JSON.stringify(have.concat(fresh.map(a=>a.id))));P.newSucces=(P.newSucces||[]).concat(fresh.map(a=>a.id))}
+}
+/* ---------- Interface ---------- */
+const flag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let introSeen=!!flag("pelerin_intro"),lastSig="";
+const app=$("app");
+function headline(){const a=ca();return `${a<1?"quelques mois":a+" an"+(a>1?"s":"")} · ${place().n} · ${cy()}`}
+function fiche(){
+ const D=diff(),M=monde(),a=ca();
+ const OF={Occitan:"Occitane",Normand:"Normande",Romain:"Romaine",Flamand:"Flamande",Bourguignon:"Bourguignonne",Castillan:"Castillane",Anglais:"Anglaise",Rhénan:"Rhénane",Portugais:"Portugaise",Éthiopien:"Éthiopienne",Arménien:"Arménienne","Maure de Grenade":"Mauresque de Grenade",Norvégien:"Norvégienne","Grec de Constantinople":"Grecque de Constantinople","Juif de Mayence":"Juive de Mayence"},TF={prudent:"prudente",audacieux:"audacieuse",pieux:"pieuse",rusé:"rusée"};
+ const tg=[g(P.orig,OF[P.orig]||P.orig),relTxt(),"peau "+P.peau,"cheveux "+(a>=55?"gris":P.chev),P.metier,P.signe!=="aucun"?P.signe:"",a>=7?g(P.temp,TF[P.temp]):""];
+ const S=[["Santé","s",100],["Foi","f",100],["Bourse","b",60],["Réputation","r",100]];
+ return `<div class="tags">${P.far?'<span class="rare">Venu'+g("","e")+' de très loin</span>':""}${tg.filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
+ ${a<14?`<p>${P.tut&&P.tut.alive?"Tu voyages avec "+esc(tutTxt())+".":"Tu n'as plus personne pour veiller sur toi."}</p>`:""}
+ <p>Pourquoi tu marches : ${esc(P.why)}.</p>
+ <p class="soft">${esc(M.t)} ${M.ctx.slice(0,2).map(esc).join(" ")}</p>
+ <div class="gauges">${S.map(([n,k,m])=>`<div><span>${n}</span><i><b style="width:${Math.max(0,Math.min(100,P[k]/m*100))}%"></b></i></div>`).join("")}</div>
+ <p class="soft">Difficulté : ${"★".repeat(D.lv[1])}${"☆".repeat(4-D.lv[1])}</p>`;
+}
+function journal(){
+ if(!P.log.length)return "";
+ return `<ol class="log">${P.log.slice().reverse().map(l=>`<li class="${l.k}"><small>Jour ${l.day} · ${esc(l.lieu)}</small>${l.k!=="quiet"&&l.how?`<em>${esc(l.how.replace(/^ton choix : /,"Tu as choisi : "))}</em>`:""}${esc(l.txt)}</li>`).join("")}</ol>`;
+}
+function draw(force){
+ if(!introSeen){app.innerHTML=`<section class="full"><h1>Le Pèlerin</h1>
+   <p>Quelque part au Moyen Âge, quelqu'un se met en route vers Compostelle. Ce sera toi : une vie inventée, tirée au hasard, mais fidèle à son pays et à son époque.</p>
+   <p>Tu ne contrôles pas ton personnage. Il marche, il vit, il vieillit sans toi. Ton téléphone vibrera quand un choix important se présentera. Si tu ne réponds pas à temps, il décidera seul.</p>
+   <button class="go" id="b">Commencer</button></section>`;
+  $("b").onclick=()=>{flag("pelerin_intro","1");introSeen=true;draw(true)};return}
+ if(!P){app.innerHTML=`<section class="full"><h2>D'où pars-tu ?</h2><div class="list">${Object.keys(R).map(k=>{const m=k.match(/^(.*) \((.*)\)$/);return `<button data-r="${esc(k)}">${esc(m[2])}<small>${esc(m[1])}</small></button>`}).join("")}<button data-r="hasard" class="alt">Au hasard</button></div>${(()=>{const u=unlocked();return u.length?`<details class="succs"><summary>Succès · ${u.length}/${SUCCES.length}</summary>${SUCCES.map(x=>u.includes(x.id)?`<div class="succ"><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`:`<div class="succ off"><b>???</b></div>`).join("")}</details>`:""})()}</section>`;
+  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>begin(b.dataset.r));return}
+ if(!P.revealed){const a=ca();
+  app.innerHTML=`<section class="full reveal">${portrait()}<h2>Tu es ${esc(P.nom)}</h2><p class="soft">${a<2?g("Nourrisson","Nourrissonne"):a<14?g("Garçon","Fille"):g("Homme","Femme")} de ${a<1?"quelques mois":a+" an"+(a>1?"s":"")}, an de grâce ${cy()}, à ${esc(place().n)}.</p>${fiche()}<button class="go" id="b">Prendre la route</button></section>`;
+  $("b").onclick=()=>{P.revealed=true;P.nextAt=now()+rnd(...pace().ev)*1000;save();draw(true);askNotifs();syncNotifs()};return}
+ const sig=JSON.stringify([P.pending&&P.pending.at,P.pending&&(P.pending.path||[]).length,P.log.length,P.done,P.step]);
+ if(sig===lastSig&&!force){updTimer();return}
+ lastSig=sig;
+ let body;
+ if(P.done){const last=P.log[P.log.length-1],w=waitLeft();const ns=(P.newSucces||[]).map(id=>SUCCES.find(x=>x.id===id)).filter(Boolean);body=`<div class="end"><p>${esc(last.txt)}</p>${ns.map(x=>`<div class="succ"><small>Succès débloqué</small><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`).join("")}${w>0?`<p class="soft" id="cd">Une nouvelle vie pourra commencer dans ${fmtWait(w)}.</p>`:`<button class="go" id="again">Vivre une autre vie</button>`}</div>`}
+ else if(P.pending){
+  const ev0=buildEvent(P.pending.ref),node=curNode(ev0),ev=asEv(ev0,node),trail=P.pending.trail||[];
+  const decider=kid()&&P.tut&&P.tut.alive?tutTxt()+" décidera pour toi":(ev.fate||small())?"le destin décidera":"tu agiras d'instinct";
+  body=`<div class="notif"><h3>${esc(fmt(ev0.t))}</h3>${trail.length?`<p class="said">${esc(fmt(ev0.d()))}</p>${trail.map(x=>`<p class="said">› ${esc(x)}</p>`).join("")}<p>${esc(fmt(typeof node.d==="function"?node.d():node.d))}</p>`:`<p>${esc(fmt(ev0.d()))}</p>`}
+   <div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(fmt(c[0]))}</button>`).join("")}</div>
+   <div class="timer"><i id="tb"></i></div><div class="tnote" id="tn" data-d="${esc(decider)}"></div></div>`;
+  try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
+ } else body=`<p class="idle">${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…</p>`;
+ app.innerHTML=`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small>${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
+ app.querySelectorAll(".chs button").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+ const ag=$("again");if(ag)ag.onclick=()=>{P=null;save();lastSig="";draw(true)};
+ updTimer();
+}
+function updTimer(){
+ const tn=$("tn"),tb=$("tb");if(!P||!P.pending||!tn||!tb)return;
+ const left=Math.max(0,P.pending.deadline-now()),tot=P.pending.deadline-P.pending.at;
+ tb.style.width=(left/tot*100)+"%";
+ const s=Math.ceil(left/1000),txt=s>=3600?Math.floor(s/3600)+" h "+String(Math.floor(s%3600/60)).padStart(2,"0"):s>=60?Math.floor(s/60)+" min":s+" s";
+ tn.textContent=`Encore ${txt}, ensuite ${tn.dataset.d}.`;
+}
+const COOL=()=>FAST?30e3:48*3600e3;
+const waitLeft=()=>{const t=+flag("pelerin_last")||0;return Math.max(0,t+COOL()-now())};
+const fmtWait=ms=>{const t=Math.ceil(ms/60e3),h=Math.floor(t/60),m=t%60;return h?h+" h "+String(m).padStart(2,"0"):m+" min"};
+function begin(r){
+ if(waitLeft()>0)return draw(true);
+ flag("pelerin_last",String(now()));
+ const reg=r==="hasard"?pick(Object.keys(R)):r;
+ P=makePilgrim(reg);P.pending=null;P.revealed=false;lastSig="";save();draw(true);
+}
+const tick0=tick;
+/* ---------- Notifications du téléphone (application Capacitor) ---------- */
+function forecast(){
+ /* rejoue le futur sur une copie du personnage, avec le même hasard, sans te demander ton avis */
+ if(!P||!P.revealed||P.done)return [];
+ const real=P,out=[];
+ P=JSON.parse(JSON.stringify({...real,seen:[...real.seen]}));P.seen=new Set(P.seen);
+ try{
+  let guard=0,seenAt=null;
+  while(!P.done&&guard++<400&&out.length<60){
+   if(P.pending){
+    if(P.pending.at!==seenAt){seenAt=P.pending.at;const ev=buildEvent(P.pending.ref);out.push({at:P.pending.at,title:fmt(ev.t),body:fmt(ev.d())});
+     out.push({at:P.pending.deadline-30*60e3,title:"Il te reste 30 minutes",body:"Ensuite, ton personnage décidera seul : "+fmt(ev.t)});}
+    VT=P.pending.deadline;const n=P.log.length;advance();
+    const a=P.log.slice(n).find(l=>l.k==="auto");if(a)out.push({at:VT,title:"Tu n'as pas répondu",body:a.how.replace(/^sans réponse de ta part — /,"")+". "+a.txt});
+   }else{VT=P.nextAt;advance();}
+  }
+  if(P.done){const l=P.log[P.log.length-1];out.push({at:VT,title:l.how==="arrivée"?"Compostelle":"Fin du voyage",body:l.txt});}
+ }catch(e){}
+ VT=null;P=real;
+ return out.filter(n=>n.at>Date.now()+2000).sort((a,b)=>a.at-b.at);
+}
+const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+function askNotifs(){const n=LN();if(n)n.requestPermissions().catch(()=>{})}
+let syncT=null;
+function syncNotifs(){
+ const n=LN();if(!n)return;
+ clearTimeout(syncT);syncT=setTimeout(async()=>{
+  try{
+   const p=await n.getPending();if(p.notifications.length)await n.cancel({notifications:p.notifications.map(x=>({id:x.id}))});
+   const list=forecast().slice(0,60);
+   if(list.length)await n.schedule({notifications:list.map((x,i)=>({id:i+1,title:x.title,body:x.body.length>230?x.body.slice(0,227)+"…":x.body,schedule:{at:new Date(x.at),allowWhileIdle:true}}))});
+  }catch(e){}
+ },300);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&P&&P.revealed&&!P.done)tick()});
+load();
+if(P&&P.revealed&&!P.done)syncNotifs();
+if(P&&!P.revealed){draw(true)}else{tick()}
+setInterval(()=>{if(P&&P.revealed&&!P.done)tick();else{updTimer();if(P&&P.done){const c=$("cd");if(c){const w=waitLeft();if(w<=0){lastSig="";draw(true)}else c.textContent=`Une nouvelle vie pourra commencer dans ${fmtWait(w)}.`}}}},1000);
+if(!P||!P.revealed)draw(true);
+}
+</script>
+</body>
+</html>

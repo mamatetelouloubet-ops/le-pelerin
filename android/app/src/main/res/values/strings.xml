@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Le Pèlerin</string>
+    <string name="title_activity_main">Le Pèlerin</string>
+    <string name="package_name">fr.mathieuloubet.pelerin</string>
+    <string name="custom_url_scheme">fr.mathieuloubet.pelerin</string>
+</resources>

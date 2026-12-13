@@ -1,0 +1,10 @@
+{
+  "appId": "fr.mathieuloubet.pelerin",
+  "appName": "Le Pèlerin",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#d9a521"
+    }
+  }
+}

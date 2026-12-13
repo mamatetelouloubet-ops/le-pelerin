@@ -2,6 +2,10 @@
   "appId": "fr.mathieuloubet.pelerin",
   "appName": "Le Pèlerin",
   "webDir": "www",
+  "server": {
+    "url": "https://mamatetelouloubet-ops.github.io/le-pelerin/",
+    "errorPath": "hors-ligne.html"
+  },
   "plugins": {
     "LocalNotifications": {
       "iconColor": "#d9a521"

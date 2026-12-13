@@ -2,6 +2,12 @@
 
 Le jeu complet se trouve dans `www/index.html`. Le reste est l'enveloppe Capacitor qui en fait une vraie application Android et iPhone, avec des **notifications programmées sur le téléphone**.
 
+## Mises à jour automatiques
+
+L'application est une « coquille » : à chaque ouverture, elle charge le jeu depuis https://mamatetelouloubet-ops.github.io/le-pelerin/. Une modification du dossier `www` envoyée sur GitHub arrive donc sur le téléphone sans réinstaller l'application (comptez quelques minutes de délai). Sans internet, un écran « Pas de connexion » s'affiche.
+
+Il faut réinstaller avec Sideloadly seulement pour renouveler la signature tous les 7 jours, ou si la partie technique de l'application change.
+
 ## Comment marchent les notifications
 
 Le hasard du jeu est « reproductible » : à chaque changement (début de partie, choix du joueur, ouverture de l'application), le jeu calcule à l'avance toute la suite de la vie du personnage et programme les notifications sur le téléphone :

@@ -1173,7 +1173,7 @@ function draw(force){
  if(!P.revealed){const a=ca();
   app.innerHTML=`<section class="full reveal">${portrait()}<h2>Tu es ${esc(P.nom)}</h2><p class="soft">${a<2?g("Nourrisson","Nourrissonne"):a<14?g("Garçon","Fille"):g("Homme","Femme")} de ${a<1?"quelques mois":a+" an"+(a>1?"s":"")}, an de grâce ${cy()}, à ${esc(place().n)}.</p>${fiche()}<button class="go" id="b">Prendre la route</button></section>`;
   $("b").onclick=()=>{P.revealed=true;P.t0=now();P.stage=rnd(4,6);P.nextAt=awake(now()+rnd(...pace().ev)*1000);save();draw(true);askNotifs();syncNotifs()};return}
- const sig=JSON.stringify([P.pending&&P.pending.at,P.pending&&(P.pending.path||[]).length,P.log.length,P.done,P.step]);
+ const sig=JSON.stringify([isNight(),P.pending&&P.pending.at,P.pending&&(P.pending.path||[]).length,P.log.length,P.done,P.step]);
  if(sig===lastSig&&!force){updTimer();return}
  lastSig=sig;
  let body;
@@ -1186,12 +1186,13 @@ function draw(force){
    <div class="timer"><i id="tb"></i></div><div class="tnote" id="tn" data-d="${esc(decider)}"></div></div>`;
   try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
  } else body=`<p class="idle">${isNight()?`La nuit est tombée. Tu dors, quelque part près de ${esc(place().n)}…`:`${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…`}</p>`;
- app.innerHTML=`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small>${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
+ app.innerHTML=`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small id="hl">${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
  app.querySelectorAll(".chs button").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
  const ag=$("again");if(ag)ag.onclick=()=>{P=null;save();lastSig="";draw(true)};
  updTimer();
 }
 function updTimer(){
+ const hl=$("hl");if(hl&&P&&P.revealed){const h=headline();if(hl.textContent!==h)hl.textContent=h}
  const tn=$("tn"),tb=$("tb");if(!P||!P.pending||!tn||!tb)return;
  const left=Math.max(0,P.pending.deadline-now()),tot=P.pending.deadline-P.pending.at;
  tb.style.width=(left/tot*100)+"%";

@@ -875,21 +875,22 @@ const DEM=["ta besace","une pièce pour le passage","tes souliers","ton bâton d
 const OBS=[["Le pont qui enjambe la rivière a été emporté par la crue","traverser à gué"],["Une coulée de boue a recouvert le sentier","escalader l'éboulis"],["La neige a bloqué le passage du col","forcer le passage"],["Un arbre géant est tombé en travers du chemin, dans un ravin","passer par les rochers"],["Les eaux du marais ont monté pendant la nuit","traverser en sautant de souche en souche"]];
 const JOB=[["aider aux vendanges",4],["porter des sacs de grain au moulin",3],["garder ses moutons pendant une journée",2],["réparer le toit d'une grange",4],["tirer de l'eau au puits pour tout le village",2],["copier une lettre pour lui",5]];
 const DIL=[
- {d:a=>`Au marché, tu vois ${a} glisser une bourse dans sa manche, prise à la ceinture d'un riche bourgeois.`,ch:[["Crier « Au voleur ! »",{r:+10},"Les sergents l'attrapent. Le bourgeois te remercie d'une pièce.",{b:1}],["Faire semblant de n'avoir rien vu",{f:-5},"Tu détournes les yeux."],["Lui faire signe que tu as tout vu",{b:"±"},"Il s'approche… pour te faire taire, ou pour partager ?"]],auto:{prudent:1,pieux:0,audacieux:0,rusé:2}},
- {d:a=>`Dans la boue du chemin, tu trouves une bourse lourde de pièces. Un peu plus loin, ${a} cherche quelque chose par terre, l'air affolé.`,ch:[["Lui rendre la bourse",{f:+10,r:+10},"Ses larmes de joie valent tous les trésors."],["Garder la bourse",{b:+12,f:-15},"Tu presses le pas. Derrière toi, on appelle à l'aide.",{later:"traque"}],["Demander une récompense",{b:+4,r:-5},"Il te donne quatre deniers en grimaçant."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}},
- {d:a=>`Sur la place, des villageois s'apprêtent à frapper ${a}, accusé d'avoir volé un pain. Ses yeux croisent les tiens.`,ch:[["T'interposer",{r:"±",s:-5},"La foule se retourne contre toi…"],["Payer le pain à sa place",{b:-2,f:+10},"La foule se disperse en grognant."],["Ne rien faire",{f:-10},"Tu entends les coups derrière toi."]],auto:{prudent:2,pieux:1,audacieux:0,rusé:1}},
- {d:a=>`${a.charAt(0).toUpperCase()+a.slice(1)} te supplie de mentir pour lui devant le prévôt : il jure qu'il est innocent, mais personne ne le croit.`,ch:[["Mentir pour le sauver",{f:-5,r:"±"},"Le prévôt te fixe longuement…"],["Dire que tu ne sais rien",{},"Il baisse la tête."],["Refuser et le dénoncer",{r:+5,f:-5},"On l'emmène. Était-il vraiment coupable ?"]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ {d:a=>`Au marché, tu vois ${a} glisser une bourse dans sa manche, prise à la ceinture d'un riche bourgeois.`,ch:[["Crier « Au voleur ! »",{r:+10},"Les sergents l'attrapent. Le bourgeois te remercie d'une pièce.",{b:1,echo:"vengeance"}],["Faire semblant de n'avoir rien vu",{f:-5},"Tu détournes les yeux."],["Lui faire signe que tu as tout vu",{b:"±"},"Il s'approche… pour te faire taire, ou pour partager ?"]],auto:{prudent:1,pieux:0,audacieux:0,rusé:2}},
+ {d:a=>`Dans la boue du chemin, tu trouves une bourse lourde de pièces. Un peu plus loin, ${a} cherche quelque chose par terre, l'air affolé.`,ch:[["Lui rendre la bourse",{f:+10,r:+10},"Ses larmes de joie valent tous les trésors.",{echo:"gratitude"}],["Garder la bourse",{b:+12,f:-15},"Tu presses le pas. Derrière toi, on appelle à l'aide.",{later:"traque"}],["Demander une récompense",{b:+4,r:-5},"Il te donne quatre deniers en grimaçant."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}},
+ {d:a=>`Sur la place, des villageois s'apprêtent à frapper ${a}, accusé d'avoir volé un pain. Ses yeux croisent les tiens.`,ch:[["T'interposer",{r:"±",s:-5},"La foule se retourne contre toi…"],["Payer le pain à sa place",{b:-2,f:+10},"La foule se disperse en grognant.",{echo:"gratitude"}],["Ne rien faire",{f:-10},"Tu entends les coups derrière toi."]],auto:{prudent:2,pieux:1,audacieux:0,rusé:1}},
+ {d:a=>`${a.charAt(0).toUpperCase()+a.slice(1)} te supplie de mentir pour lui devant le prévôt : il jure qu'il est innocent, mais personne ne le croit.`,ch:[["Mentir pour le sauver",{f:-5,r:"±"},"Le prévôt te fixe longuement…",{echo:"dette"}],["Dire que tu ne sais rien",{},"Il baisse la tête."],["Refuser et le dénoncer",{r:+5,f:-5},"On l'emmène. Était-il vraiment coupable ?"]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
  {d:a=>`Au bord du chemin, ${a} est couché, blessé à la jambe. Il pourrait aussi bien être l'appât de brigands cachés dans les fourrés.`,ch:[["T'approcher pour le soigner",{f:+10,s:"±"},"Tu t'agenouilles près de lui…"],["Lui lancer ta gourde de loin",{f:+5},"Il te remercie d'un signe de tête."],["Passer vite ton chemin",{f:-5},"Tu ne sauras jamais."]],auto:{prudent:2,pieux:0,audacieux:0,rusé:1}}
 ];
-function genEvent(ref){
+function genEvent(ref){const ev=genEvent0(ref);ev.actor=ACT[ref.a%ACT.length][0];ev.actorSx=ACT[ref.a%ACT.length][1];return ev}
+function genEvent0(ref){
  const [an,ag]=ACT[ref.a%ACT.length],A=an,Il=ag==="F"?"Elle":"Il",lui=ag==="F"?"elle":"lui",n=place().n,kind=ref.k%7;
  const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
  if(kind===0){const pb=PROB[ref.b%PROB.length];return {c:"Rencontre",t:"On a besoin de toi",d:()=>`Près de ${n}, ${A} t'arrête : ${pb}. ${Il} te regarde avec espoir.`,
-  ch:[["L'aider",{s:-5,f:+10,r:+5},`${Il} te remercie mille fois et te donne ce qu'${ag==="F"?"elle":"il"} peut.`,{b:ref.c%3}],["Lui donner une pièce et repartir",{b:-1,f:+5},"C'est déjà ça."],["Passer ton chemin",{f:-5},`${Il} te regarde partir sans un mot.`]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}}}
+  ch:[["L'aider",{s:-5,f:+10,r:+5},`${Il} te remercie mille fois et te donne ce qu'${ag==="F"?"elle":"il"} peut.`,{b:ref.c%3,echo:"gratitude"}],["Lui donner une pièce et repartir",{b:-1,f:+5},"C'est déjà ça."],["Passer ton chemin",{f:-5},`${Il} te regarde partir sans un mot.`]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}}}
  if(kind===1){const [o,p,fx]=OBJ[ref.b%OBJ.length];return {c:"Rencontre",t:"Une affaire",d:()=>`À ${n}, ${A} te montre ${o}. « ${p} deniers, et c'est donné ! »`,
   ch:[["Acheter",{b:-p,...fx},`Tu repars avec ${o}.`],["Marchander",{},"Tu fais la moue, tu soupires…",{next:{d:`${Il} lève les yeux au ciel : « Bon… ${Math.max(1,p-2)} deniers. Mais ne le dis à personne. »`,ch:[["Accepter",{b:-Math.max(1,p-2),...fx},`Bien joué : ${o} est à toi.`],["Refuser quand même",{r:-3},`${Il} crache par terre.`]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}}}],["Refuser",{},"Tu n'as pas d'argent à jeter."]],auto:{prudent:2,pieux:2,audacieux:0,rusé:1}}}
  if(kind===2){const dm=DEM[ref.b%DEM.length],B=ref.c%2?"un homme armé d'un gourdin":A;return {c:"Danger",t:"On te barre la route",d:()=>`À la sortie de ${n}, ${B} te barre le chemin et exige ${dm}.`,
-  ch:[["Céder",{b:-3,s:-3},"Tu repars plus léger, mais entier."],["Résister",{s:"±",r:+10},"Tu serres ton bâton…"],["Ruser : prétendre que des sergents te suivent",{r:"±"},"Il jette un œil derrière toi…"],["T'enfuir en courant",{s:-8},"Tu cours jusqu'à n'en plus pouvoir."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}}}
+  ch:[["Céder",{b:-3,s:-3},"Tu repars plus léger, mais entier."],["Résister",{s:"±",r:+10},"Tu serres ton bâton…",{echo:"vengeance"}],["Ruser : prétendre que des sergents te suivent",{r:"±"},"Il jette un œil derrière toi…"],["T'enfuir en courant",{s:-8},"Tu cours jusqu'à n'en plus pouvoir."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}}}
  if(kind===3){const D=DIL[ref.b%DIL.length];return {c:"Dilemme",t:"Un choix difficile",d:()=>`À ${n}. ${D.d(A)}`,ch:D.ch,auto:D.auto}}
  if(kind===4){const [o,risk]=OBS[ref.b%OBS.length];return {c:"Obstacle",t:"Le chemin est coupé",d:()=>`Après ${n} : ${o.charAt(0).toLowerCase()+o.slice(1)}.`,
   ch:[["Faire un long détour",{s:-5},"Une journée de marche en plus.",{day:1}],[cap(risk),{s:"±"},"Tu prends ton courage à deux mains…"],["Payer un gars du pays pour te guider",{b:-3},"Il connaît un passage que personne ne voit."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}}}
@@ -897,6 +898,96 @@ function genEvent(ref){
   ch:[["Accepter",{b:+pay,s:-5},"Le travail est dur, mais la soupe est bonne.",{day:1}],["Négocier un meilleur prix",{b:"±"},`${Il} se gratte la tête…`],["Refuser, le chemin t'attend",{},"Tu reprends la route."]],auto:{prudent:0,pieux:2,audacieux:2,rusé:1}}}
  return {c:"Rencontre",t:"Une question",d:()=>`Sur la route après ${n}, ${A} marche à tes côtés un moment. « Pourquoi fais-tu ce long voyage ? »`,
   ch:[["Lui dire la vérité",{f:+5},`${Il} écoute en silence.`,{next:{d:`${Il} hoche la tête : « Moi aussi, j'ai une promesse à tenir. Mais je n'ai jamais osé partir. » ${Il} te tend la main.`,ch:[["Lui proposer de venir avec toi",{f:+5},`${Il} hésite… puis te suit.`,{comp:1}],["L'encourager à partir un jour",{r:+5},`${Il} sourit, les yeux brillants.`]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}}}],["Inventer une belle histoire",{r:"±"},`${Il} t'écoute, bouche bée… ou fait semblant.`],["Rester silencieux",{},"Le chemin continue sans un mot."]],auto:{prudent:2,pieux:0,audacieux:1,rusé:1}};
+}
+
+/* ===================== Profondeur : échos, compagnons, rêves, lettres, héritage ===================== */
+const TRAITS=["bavard","pieux","voleur","fragile","courageux","peureux"];
+const TRAITF={bavard:"bavarde",pieux:"pieuse",voleur:"voleuse",fragile:"fragile",courageux:"courageuse",peureux:"peureuse"};
+function newComp(){
+ const src=R[P.reg]?R[P.reg].pop:R["Occitanie (Toulouse)"].pop,sx=Math.random()<.65?"H":"F";
+ const nm=pick(sx==="H"?src.nomsH:src.nomsF),tr=pick(TRAITS);
+ return {nom:nm,sx,trait:tr,id:rnd(0,99999)};
+}
+const cTxt=c=>`${c.nom}, ${c.sx==="H"?c.trait:TRAITF[c.trait]}`;
+/* --- 1. Échos : les conséquences reviennent plus tard --- */
+function echoEvent(e){
+ const n=place().n,A=e.a,F=e.sx==="F",Il=F?"Elle":"Il",ee=F?"e":"";
+ if(e.k==="gratitude")return {c:"Écho",t:"Une vieille connaissance",d:()=>`À ${n}, quelqu'un te hèle : c'est ${A}, que tu avais aidé${ee} à ${e.l}. « Je t'ai cherché partout ! Je n'ai jamais oublié. »`,
+  ch:[["Accepter son cadeau",{b:+6,s:+5},"Une bourse de pièces et un pain encore chaud."],["Refuser, tu n'as fait que ton devoir",{f:+10},"Ses yeux s'emplissent de larmes."],["Lui demander de te guider jusqu'à l'étape suivante",{r:+10,s:+5},"Grâce à lui, tu évites les mauvais chemins."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:0}};
+ if(e.k==="vengeance")return {c:"Danger",t:"Le passé te rattrape",d:()=>`À ${n}, ton sang se glace : ${A}, que tu as croisé${ee} à ${e.l}, t'a reconnu${g("","e")}. ${Il} n'est pas seul${ee}, et n'a pas l'air de t'avoir pardonné.`,
+  ch:[[`Payer pour qu'${F?"elle":"il"} te laisse tranquille`,{b:-6},`${Il} compte les pièces en ricanant, puis s'en va.`],["Faire face",{s:"±",r:+10},"Ses compagnons t'encerclent…"],["Fuir par les ruelles",{s:-8},"Tu cours jusqu'à la sortie de la ville."],["Te réfugier dans l'église",{f:+5},"Personne n'ose te toucher en lieu saint. Tu attends la nuit.",{day:1}]],auto:{prudent:0,pieux:3,audacieux:1,rusé:2}};
+ if(e.k==="dette")return {c:"Écho",t:"Une dette de vie",d:()=>`À ${n}, ${A}, ${F?"celle":"celui"} pour qui tu avais menti à ${e.l}, t'attend au bord du chemin. « Grâce à toi, je suis libre. Je te dois tout. »`,
+  ch:[[`${F?"La":"Le"} prendre comme compagnon de route`,{f:+5},`${Il} marchera à tes côtés.`,{comp:1}],["Accepter une lettre de recommandation",{r:+15},"Son cousin est intendant d'un seigneur sur ta route."],["Lui dire d'oublier tout ça",{f:+5},`${Il} te serre longuement la main.`]],auto:{prudent:1,pieux:2,audacieux:0,rusé:1}};
+ if(e.k==="lettre"){const kind=e.v%5,from=e.v%2?"ta mère":"un voisin de ton village";
+  const T=["Il pleut sur le pays depuis des semaines, mais les tiens vont bien. On prie pour toi chaque dimanche.","Une naissance chez toi : la famille s'est agrandie, et l'enfant porte ton prénom.","Mauvaise nouvelle : un de tes proches est mort à la Saint-Martin. On l'a enterré près de l'église.","Les soldats du seigneur ont pris une partie de la récolte. L'hiver sera dur, mais on tiendra.","On te supplie de rentrer vite : on a besoin de bras à la maison."][kind];
+  return {c:"Lettre",t:"Une lettre pour toi",d:()=>`À ${n}, un messager te remet une lettre pliée, tachée par la route. Elle vient de ${from}. ${T}`,
+  ch:kind===2?[["Faire dire une messe pour le défunt",{b:-2,f:+15},"Le prêtre prononce son nom. Tu pleures enfin."],["Garder ta peine pour toi",{f:-5,s:-5},"Tu marches plus lentement, ces jours-là."]]
+   :kind===4?[["Continuer quand même vers Compostelle",{f:+5,r:-5},"Ton vœu passe avant tout. Mais le doute te ronge."],["Rentrer chez toi",{s:+5},"Tu fais demi-tour.",{end:"Tu ne verras jamais Compostelle : tu es rentré"+g("","e")+" chez toi, où l'on avait besoin de toi. Ton bâton de pèlerin reste accroché au-dessus de la cheminée."}]]
+   :[["Relire la lettre au coin du feu",{f:+5,s:+5},"Ces quelques mots te donnent des forces pour des semaines."],["Répondre aussitôt",{b:-1,r:+5},"Un moine écrit ta réponse.",{echo:"lettre"}]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}};}
+}
+/* --- 2. Compagnons au caractère bien à eux --- */
+function compEvent(c){
+ const n=place().n,Il=c.sx==="F"?"Elle":"Il",il=c.sx==="F"?"elle":"il",N=c.nom,lui=c.sx==="F"?"elle":"lui",Le=c.sx==="F"?"La":"Le";
+ const leave={compLeave:c.id};
+ if(c.trait==="fragile")return {c:"Compagnon",t:`${N} est malade`,d:()=>`Depuis ${n}, ${N} tousse et grelotte. ${Il} peine à te suivre.`,
+  ch:[["Payer un médecin",{b:-4},`Le médecin saigne ${N} et prescrit du repos. ${Il} reprend des couleurs.`,{day:1}],[`${Le} laisser à l'hospice`,{f:-5},`Tu promets de prier pour ${lui}. Tu ne ${c.sx==="F"?"la":"le"} reverras jamais.`,leave],["Continuer ensemble malgré tout",{f:+5},`${Il} serre les dents…`,{compRisk:c.id}]],auto:{prudent:0,pieux:2,audacieux:2,rusé:1}};
+ if(c.trait==="voleur")return {c:"Compagnon",t:"Une bourse plus légère",d:()=>`Ce matin, à ${n}, ta bourse te semble plus légère. ${N} évite ton regard.`,
+  ch:[[`${Le} confronter`,{},`${N} pâlit.`,{next:{d:`« Je… j'avais faim, c'est tout. Je te rendrai tout, je te le jure ! »`,ch:[["Lui pardonner",{f:+10},`${Il} te rend la moitié et pleure de honte.`,{b:3}],[`${Le} chasser`,{r:+5},`${Il} s'en va sans se retourner.`,leave]],auto:{prudent:1,pieux:0,audacieux:1,rusé:1}}}],["Ne rien dire et cacher ton argent",{b:-3},"Tu dors désormais avec ta bourse contre ta peau."],[`Partir sans ${lui} à l'aube`,{},`Tu laisses ${N} endormi${c.sx==="F"?"e":""} à l'auberge.`,leave]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}};
+ if(c.trait==="peureux")return {c:"Compagnon",t:`${N} a peur`,d:()=>`Après ${n}, on parle de brigands sur la route. ${N} veut faire demi-tour.`,
+  ch:[[`${Le} convaincre de rester`,{r:"±"},`Tu parles longtemps. ${Il} hésite…`],[`${Le} laisser partir`,{},`${Il} te bénit et rebrousse chemin.`,leave],["Lui donner ton couteau pour le rassurer",{b:-1,f:+5},`${Il} serre le manche et reprend courage.`]],auto:{prudent:1,pieux:0,audacieux:0,rusé:2}};
+ if(c.trait==="pieux")return {c:"Compagnon",t:`${N} veut prier`,d:()=>`À ${n}, il y a un sanctuaire réputé. ${N} veut y passer trois jours en prière.`,
+  ch:[[`Rester avec ${lui}`,{f:+15},"Trois jours de silence, de cierges et de chants.",{day:3}],["Continuer seul{e} et l'attendre plus loin",{},`${Il} ne te rattrapera jamais.`,leave],[`${Le} convaincre de repartir`,{f:-5,r:"±"},`${Il} soupire…`]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}};
+ if(c.trait==="courageux")return {c:"Compagnon",t:`${N} s'emporte`,d:()=>`À ${n}, des soldats malmènent un vieux paysan. ${N} serre les poings : « On ne peut pas laisser faire ça ! »`,
+  ch:[[`Intervenir avec ${lui}`,{s:"±",r:+15},"Vous vous jetez dans la mêlée…"],[`${Le} retenir`,{r:-5},`${Il} te jette un regard plein de mépris.`],[`${Le} laisser y aller seul${c.sx==="F"?"e":""}`,{},`${Il} y va. Tu entends des cris.`,{compRisk:c.id}]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}};
+ return {c:"Compagnon",t:`${N} a trop parlé`,d:()=>`À l'auberge de ${n}, ${N} a raconté à toute la salle d'où tu viens, combien tu as d'argent et pourquoi tu marches.`,
+  ch:[[`Te fâcher contre ${lui}`,{r:-5},`${Il} s'excuse, l'air sincèrement désolé${c.sx==="F"?"e":""}.`],["En rire",{r:+5},"Toute la salle rit avec toi."],["Partir avant l'aube, par prudence",{s:-5},"Tu préfères ne pas tenter les voleurs."]],auto:{prudent:2,pieux:1,audacieux:1,rusé:2}};
+}
+/* --- 3. Rêves, au réveil --- */
+const REVES=["Tu as rêvé de ta maison : la porte était ouverte, et personne ne répondait quand tu appelais.","Tu as rêvé d'un champ couvert d'étoiles, et d'une voix qui disait ton nom.","Tu as rêvé que tu marchais sur la mer jusqu'à Compostelle, sans jamais t'enfoncer.","Tu as rêvé de ta mère qui filait la laine en chantant une chanson oubliée.","Tu as rêvé d'une coquille qui saignait entre tes mains.","Tu as rêvé d'un vieillard qui te montrait le chemin avec son bâton, puis disparaissait."];
+function dreamEvent(v){
+ let d=REVES[v%REVES.length];
+ if((P.echo||[]).some(e=>e.k==="vengeance"&&!e.used))d="Tu as rêvé d'un loup qui suivait tes traces depuis des jours, sans jamais se montrer.";
+ else if(P.s<35)d="Tu as rêvé d'une tombe fraîchement creusée au bord du chemin. Ton nom était gravé sur la croix.";
+ else if((P.comps||[]).some(c=>c.trait==="fragile"))d="Tu as rêvé que ton compagnon de route marchait devant toi, de plus en plus pâle, jusqu'à devenir transparent.";
+ return {c:"Rêve",t:"Au réveil",d:()=>`${d}`,ch:[["Y voir un présage et prier",{f:+8},"Tu pries longtemps, à genoux dans l'herbe mouillée."],["Raconter ton rêve à quelqu'un",{r:+3},"On t'écoute, on hoche la tête, on se signe."],["N'y plus penser",{},"Le jour se lève. La route t'attend."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}};
+}
+/* --- 4. Lettres --- */
+function letterOffer(){
+ const n=place().n;
+ return {c:"Lettre",t:"Écrire aux tiens",d:()=>`À ${n}, un moine écrivain public propose d'écrire une lettre pour ta famille, contre un denier. Un marchand qui part vers ton pays la portera.`,
+  ch:[["Dicter une lettre",{b:-1,f:+5},"Tu dictes lentement : « Je suis vivant"+"{e}, je marche, je pense à vous… »",{echo:"lettre"}],["Ne pas écrire",{},"Qui sait si elle arriverait seulement ?"]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}};
+}
+/* --- 5. Héritage : la trace de tes vies passées --- */
+const heritageLoad=()=>{try{return JSON.parse(flag("pelerin_heritage")||"[]")}catch(e){return []}};
+function saveHeritage(){
+ try{
+  const last=P.log[P.log.length-1],arr=P.log.some(l=>l.how==="arrivée");
+  const obj=arr?"une coquille de Compostelle":/chevalier/.test(P.metier)?"une épée rouillée":/moine|clerc|religieuse/.test(P.metier)?"un psautier usé":/marchand/.test(P.metier)?"une balance de changeur":P.signe==="voix d'or"?"une petite flûte de buis":"un bâton de pèlerin gravé à son nom";
+  const h=heritageLoad();h.push({nom:P.nom,sx:P.sexe,lieu:last.lieu,year:cy(),obj,arr,reg:P.reg});flag("pelerin_heritage",JSON.stringify(h.slice(-12)));
+ }catch(e){}
+}
+function heritageEvent(h){
+ const n=place().n,lui=h.sx==="F"?"elle":"lui",il=h.sx==="F"?"elle":"il";
+ if(h.arr)return {c:"Héritage",t:"Une trace du passé",d:()=>`À ${n}, un vieil aubergiste raconte l'histoire d'un${h.sx==="F"?"e":""} pèlerin${h.sx==="F"?"e":""} nommé${h.sx==="F"?"e":""} ${h.nom}, qui atteignit Compostelle en ${h.year}. On dit qu'${il} a laissé ici ${h.obj}.`,
+  ch:[["Demander à voir l'objet",{f:+10,r:+5},`Tu le tiens entre tes mains. Un frisson te parcourt, comme si tu ${h.sx==="F"?"la":"le"} connaissais.`],["Écouter toute son histoire",{f:+5,s:+5},"Tu t'endors en pensant à ce voyageur d'autrefois."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}};
+ return {c:"Héritage",t:"Une tombe au bord du chemin",d:()=>`Près de ${n}, une croix de bois porte un nom à demi effacé : ${h.nom}, mort${h.sx==="F"?"e":""} sur le chemin en ${h.year}. Au pied de la croix, quelqu'un a laissé ${h.obj}.`,
+  ch:[[`Prier pour ${lui}`,{f:+12},"Il te semble entendre un merci dans le vent."],["Prendre l'objet pour finir son voyage",{f:+5,r:+5},`Tu porteras ${h.obj} jusqu'à Compostelle, pour ${lui}.`],["Passer ton chemin",{},"La croix disparaît derrière toi."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}};
+}
+function deepPick(){
+ /* échos arrivés à échéance */
+ const due=(P.echo||[]).findIndex(e=>!e.used&&P.day>=e.due);
+ if(due>=0){P.echo[due].used=true;return {t:"x",e:{...P.echo[due]}}}
+ /* un rêve au réveil, une fois par jour au plus */
+ if(P.day>(P.dreamDay||0)&&!small()&&Math.random()<.35){P.dreamDay=P.day;return {t:"d",v:rnd(0,99)}}
+ P.dreamDay=Math.max(P.dreamDay||0,P.day);
+ /* compagnons */
+ if((P.comps||[]).length&&Math.random()<.18){const c=pick(P.comps);if(c&&c.nom)return {t:"c",c:{...c}}}
+ /* lettres */
+ if(!small()&&!(kid()&&P.tut&&!P.tut.alive)&&P.step>=1&&P.letterStep!==P.step&&Math.random()<.08){P.letterStep=P.step;return {t:"l"}}
+ /* héritage */
+ const H2=(P.heritage||[]).filter((h,i)=>!P.seen.has("her"+i)&&h.year<cy()&&cy()-h.year<200);
+ if(H2.length&&P.step>=2&&Math.random()<.12){const h=pick(H2),i=P.heritage.indexOf(h);P.seen.add("her"+i);return {t:"h2",h}}
+ return null;
 }
 
 /* ---------- La vie qui passe : petits moments de route, sans choix ---------- */
@@ -1021,6 +1112,11 @@ let VT=null;const now=()=>VT??Date.now();
 const _rand=Math.random;
 Math.random=()=>{if(typeof P==="undefined"||!P||P.rs==null)return _rand();let t=P.rs=(P.rs+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 function buildEvent(ref){
+ if(ref.t==="x")return echoEvent(ref.e);
+ if(ref.t==="d")return dreamEvent(ref.v);
+ if(ref.t==="c")return compEvent(ref.c);
+ if(ref.t==="l")return letterOffer();
+ if(ref.t==="h2")return heritageEvent(ref.h);
  if(ref.t==="g")return genEvent(ref);
  if(ref.t==="q")return filler(ref);
  if(ref.t==="f")return FOLLOW[ref.k]||LATER[ref.k];
@@ -1031,6 +1127,7 @@ function buildEvent(ref){
 }
 function pickEvent(){
  if(P.follow){const k=P.follow;P.follow=null;return {t:"f",k}}
+ {const dp=deepPick();if(dp)return dp}
  if(kid()&&P.tut&&P.tut.alive&&P.step>0&&Math.random()<.025)return {t:"o",alone:Math.random()<.3,cause:pick(["d'une fièvre en trois jours","d'une chute dans un ravin","d'un flux de ventre","d'une plaie qui s'est infectée"])};
  const tr=TE.map((e,i)=>[e,i]).filter(([e])=>e.need()&&!P.seen.has(e.t));
  if(tr.length&&Math.random()<.35)return {t:"te",i:pick(tr)[1]};
@@ -1043,7 +1140,7 @@ function pickEvent(){
  return {t:"q",a:rnd(0,99),b:rnd(0,99),c:rnd(0,99)};
 }
 const autoIdx=ev=>ev.fate?Math.floor(Math.random()*ev.ch.length):Math.min(ev.auto[P.temp]??0,ev.ch.length-1);
-const isImportant=(ref,ev)=>ref.t==="g"||ref.t==="f"||ref.t==="te"||ref.t==="o"||IMPORTANT.test(ev.c||"")||/Danger pour toi/.test(ev.c||"");
+const isImportant=(ref,ev)=>/^(x|d|c|l|h2)$/.test(ref.t)||ref.t==="g"||ref.t==="f"||ref.t==="te"||ref.t==="o"||IMPORTANT.test(ev.c||"")||/Danger pour toi/.test(ev.c||"");
 function syncTime(t){
  if(!P.t0)return;
  const a0=ca(),el=Math.max(0,t-P.t0);
@@ -1075,7 +1172,7 @@ function tick(){
  if(!P||P.done||!P.revealed){draw();return}
  const n0=P.log.length,p0=P.pending&&P.pending.at;
  advance();
- if(P.done&&!P.checked){P.checked=true;checkSucces()}
+ if(P.done&&!P.checked){P.checked=true;checkSucces();saveHeritage()}
  save();draw();
  if(P.log.length!==n0||(P.pending&&P.pending.at)!==p0)syncNotifs();
 }
@@ -1113,13 +1210,16 @@ function answer(i){
  const ev=buildEvent(P.pending.ref),node=curNode(ev),c=node.ch[i];
  if(c[3]&&c[3].next){partial(ev,node,i,"you");P.pending.deadline=Math.max(P.pending.deadline,now()+pace().ans*500);lastSig="";save();draw(true);syncNotifs();return}
  applyChoice(asEv(ev,node),i,"you",P.pending.l);
- P.pending=null;P.nextAt=schedule(now());if(P.done&&!P.checked){P.checked=true;checkSucces()}save();draw(true);syncNotifs();
+ P.pending=null;P.nextAt=schedule(now());if(P.done&&!P.checked){P.checked=true;checkSucces();saveHeritage()}save();draw(true);syncNotifs();
 }
 function applyChoice(ev,i,mode,l){
  const a0=ca(),s0=P.s;
  let [label,fx,txt,more={}]=ev.ch[i];label=fmt(label);txt=fmt(txt);let extra="";
  for(const k in fx){let v=fx[k];if(v==="±"){v=Math.random()<.5?-15:+15;extra=v>0?" Ça tourne bien !":" Ça tourne mal…";}P[k]+=v;}
- if((ev.comp&&i===0)||more.comp)P.comps.push(1);
+ if((ev.comp&&i===0)||more.comp){const c=newComp();P.comps.push(c);P.log.push({day:P.day,lieu:place().n,how:"compagnon",txt:`${c.nom} marche désormais avec toi.`,k:"quiet"})}
+ if(more.compLeave)P.comps=P.comps.filter(c=>c.id!==more.compLeave);
+ if(more.compRisk&&Math.random()<.4){const c=P.comps.find(c=>c.id===more.compRisk);if(c){P.comps=P.comps.filter(x=>x!==c);P.f=Math.max(0,P.f-10);P.log.push({day:P.day,lieu:place().n,how:"deuil",txt:`${c.nom} est mort${c.sx==="F"?"e":""} sur la route. Tu l'enterres au bord du chemin, sous une croix de deux branches.`,k:"dead"})}}
+ if(more.echo)(P.echo=P.echo||[]).push({k:more.echo,a:ev.actor||"quelqu'un",sx:ev.actorSx||"H",l:place().n,due:P.day+rnd(more.echo==="lettre"?10:6,more.echo==="lettre"?25:20),v:rnd(0,99)});
  if(more.learn)P.learn=true;
  /* gravité et conséquences en chaîne */
  const hurt=s0-P.s;
@@ -1154,7 +1254,7 @@ function arrive(t){
 }
 /* ---------- Sauvegarde : la vie continue même page fermée ---------- */
 function save(){try{if(P)localStorage.setItem("pelerin",JSON.stringify({...P,seen:[...P.seen]}));else localStorage.removeItem("pelerin")}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem("pelerin")||"null");if(!d||!d.nom)return false;d.seen=new Set(d.seen);P=d;if(P.revealed&&!P.t0){P.t0=Date.now()-(P.day-1)*DAY();P.stage=5}return true}catch(e){return false}}
+function load(){try{const d=JSON.parse(localStorage.getItem("pelerin")||"null");if(!d||!d.nom)return false;d.seen=new Set(d.seen);d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);P=d;if(P.revealed&&!P.t0){P.t0=Date.now()-(P.day-1)*DAY();P.stage=5}return true}catch(e){return false}}
 /* ---------- Succès : quand ton destin croise celui d'une personne qui a vraiment vécu ---------- */
 const arrived=()=>P.log.some(l=>l.how==="arrivée");
 const mk=l=>(P.marks||[]).some(m=>m.startsWith(l));
@@ -1197,6 +1297,7 @@ function fiche(){
  return `<div class="tags">${P.far?'<span class="rare">Venu'+g("","e")+' de très loin</span>':""}${tg.filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
  ${a<14?`<p>${P.tut&&P.tut.alive?"Tu voyages avec "+esc(tutTxt())+".":"Tu n'as plus personne pour veiller sur toi."}</p>`:""}
  <p>Pourquoi tu marches : ${esc(P.why)}.</p>
+ ${(P.comps||[]).filter(c=>c.nom).length?`<p>Avec toi : ${esc(P.comps.filter(c=>c.nom).map(cTxt).join(" ; "))}.</p>`:""}
  <p class="soft">${esc(M.t)} ${M.ctx.slice(0,2).map(esc).join(" ")}</p>
  <div class="gauges">${S.map(([n,k,m])=>`<div><span>${n}</span><i><b style="width:${Math.max(0,Math.min(100,P[k]/m*100))}%"></b></i></div>`).join("")}</div>
  <p class="soft">Difficulté : ${"★".repeat(D.lv[1])}${"☆".repeat(4-D.lv[1])}</p>`;
@@ -1249,7 +1350,7 @@ function begin(r){
  if(waitLeft()>0)return draw(true);
  flag("pelerin_last",String(now()));
  const reg=r==="hasard"?pick(Object.keys(R)):r;
- P=makePilgrim(reg);P.pending=null;P.revealed=false;lastSig="";save();draw(true);
+ P=makePilgrim(reg);P.pending=null;P.revealed=false;P.heritage=heritageLoad();lastSig="";save();draw(true);
 }
 const tick0=tick;
 /* ---------- Notifications du téléphone (application Capacitor) ---------- */

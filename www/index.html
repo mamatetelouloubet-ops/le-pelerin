@@ -1089,7 +1089,7 @@ function histFrom(i,past){
 function holyYear(y){const a=Math.floor((14-7)/12),yy=y+4800-a,m=7+12*a-3,j=25+Math.floor((153*m+2)/5)+365*yy+Math.floor(yy/4)-32083;return (j+1)%7===0}
 
 /* ---------- Moteur : le personnage vit seul, tu n'interviens que sur les choix importants ---------- */
-const PACE={demo:{ev:[5,12],urg:[2,4],ans:25},rapide:{ev:[40,100],urg:[10,20],ans:90},reel:{ev:[3600,4*3600],urg:[10*60,50*60],ans:2*3600}};
+const PACE={demo:{ev:[5,12],urg:[2,4],ans:25},rapide:{ev:[40,100],urg:[10,20],ans:90},reel:{ev:[25*60,60*60],urg:[8*60,30*60],ans:90*60}};
 /* gravité : après un événement grave, la suite peut arriver en moins d'une heure */
 const GRAVE=/Bataille|Siège|Massacre|Exécution|Danger pour toi|Deuil|Épidémie|Suite/;
 const IMPORTANT_EXTRA=/Dilemme|Obstacle|Travail|Rencontre/;
@@ -1149,7 +1149,7 @@ function syncTime(t){
  P.step=Math.min(9,Math.floor(walk/((P.stage||5)*DAY())));
  /* risque de mourir chaque jour, selon l'âge, comme à l'époque */
  for(let d=(P.lastDay||1)+1;d<=P.day&&!P.done;d++){
-  P.s=Math.min(100,P.s+8); /* le corps se remet un peu chaque jour */
+  P.s=Math.min(100,P.s+15); /* le corps se remet un peu chaque jour */
   const a=ca(),seul=a<14&&P.tut&&!P.tut.alive,risk=seul?(a<7?.012:.003):a<1?.003:a<7?.0015:a<46?.0004:a<61?.001:.003;
   if(Math.random()<risk){P.done=true;const l=place().n;P.log.push({day:d,lieu:l,how:"fin du voyage",txt:a<7?`Une fièvre t'emporte en une nuit, près de ${l}. Tu avais ${a<1?"quelques mois":a+" ans"}. On t'enterre dans le cimetière des pèlerins.`:`Ton cœur s'arrête dans ton sommeil, près de ${l}, à ${a} ans. Ta coquille sera portée jusqu'à Compostelle par un autre pèlerin.`,k:"dead"})}
  }
@@ -1235,14 +1235,15 @@ function applyChoice(ev,i,mode,l){
  if(ev.id!=="q")P.seen.add(ev.id&&ev.id!=="orphan"?ev.id:ev.t);
  (P.marks=P.marks||[]).push(label);(P.met=P.met||[]).push(fmt(ev.t));
  P.s=Math.min(100,P.s);P.b=Math.max(0,P.b);P.f=Math.max(0,Math.min(100,P.f));P.r=Math.max(0,Math.min(100,P.r));
- if(more.day)P.hold=(P.hold||0)+more.day*DAY();
+ /* une halte de quelques jours compte en heures ; seules les longues haltes arrêtent vraiment le voyage */
+ if(more.day)P.hold=(P.hold||0)+(more.day>=7?more.day:more.day*.15)*DAY();
  const who=kid()&&P.tut&&P.tut.alive&&!ev.orphan?tutTxt()+" a décidé : ":(ev.fate||small())?"Le destin a décidé : ":"Tu as agi d'instinct : ";
  const how=mode==="you"?"ton choix : "+label:mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
  P.log.push({day:P.day,lieu:l,how,txt:(mode==="quiet"?fmt(ev.d())+" ":"")+txt+extra,k:mode==="you"?"":mode==="auto"?"auto":"quiet"});
  P.last={label,txt:txt+extra,mode};
  const a=ca();
  if(more.end){P.done=true;P.log.push({day:P.day,lieu:l,how:"fin du voyage",txt:more.end,k:"dead"});}
- else if(P.s<=0&&!P.collapsed&&Math.random()<.7){
+ else if(P.s<=0&&!P.collapsed){
   /* à bout de forces : quelqu'un te recueille, une seule fois */
   P.collapsed=true;P.s=30;P.hold=(P.hold||0)+4*DAY();
   P.log.push({day:P.day,lieu:l,how:"à bout de forces",txt:`Tu t'effondres au bord du chemin près de ${l}. Des frères hospitaliers te ramassent et te soignent quatre jours. Tu ne seras peut-être pas sauvé${g("","e")} une seconde fois.`,k:"auto"});
@@ -1364,7 +1365,7 @@ function forecast(){
   while(!P.done&&guard++<2000&&out.length<60){
    if(P.pending){
     if(P.pending.at!==seenAt){seenAt=P.pending.at;const ev=buildEvent(P.pending.ref);out.push({at:P.pending.at,title:fmt(ev.t),body:fmt(ev.d())});
-     out.push({at:P.pending.deadline-30*60e3,title:"Il te reste 30 minutes",body:"Ensuite, ton personnage décidera seul : "+fmt(ev.t)});}
+}
     VT=P.pending.deadline;const n=P.log.length;advance();
     const a=P.log.slice(n).find(l=>l.k==="auto");if(a)out.push({at:VT,title:"Tu n'as pas répondu",body:a.how.replace(/^sans réponse de ta part — /,"")+". "+a.txt});
    }else{VT=P.nextAt;advance();}

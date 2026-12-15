@@ -67,7 +67,7 @@ svg.dead{filter:grayscale(1) sepia(.3)}
 .chs button:active{background:#f1dfb4}
 .timer{height:2px;background:var(--line);margin-top:16px;overflow:hidden}
 .timer i{display:block;height:100%;background:var(--red);width:100%;transition:width 1s linear}
-.tnote{font-size:14px;color:var(--soft);margin-top:6px;font-style:italic;text-align:center}
+.tnote{font-size:13px;color:var(--soft);margin-top:4px;text-align:right;font-variant:small-caps}
 .end{margin:36px 0;text-align:center}.end p{font-size:20px;text-align:left}
 .explicit{font-size:24px;margin-bottom:16px}
 .wi{width:100%;font:inherit;font-size:17px;margin-top:14px;padding:10px 12px;border:none;border-bottom:1px solid var(--ink);background:transparent;color:var(--ink);font-style:italic}
@@ -80,6 +80,11 @@ svg.dead{filter:grayscale(1) sepia(.3)}
 .topbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.topbar button{min-height:36px;padding:4px 12px;font-size:15px;font-variant:small-caps}
 .call{border-color:var(--red)!important;color:var(--red)!important}
 .lives .list button{display:grid;gap:2px;text-align:left}.lives .list button b{font:700 18px "Cinzel Decorative",serif;color:var(--red)}.lives .list em{font-size:15px;color:var(--soft)}.lives .list .call em{color:var(--red)}.lives .list .dead{opacity:.55}
+.why1{text-align:center;font-size:19px;font-style:italic;margin:0}
+.c{text-align:center}
+.more summary{cursor:pointer;color:var(--soft);font-variant:small-caps;text-align:center;list-style:none;margin:8px 0}
+.more summary::-webkit-details-marker{display:none}
+.more[open] summary{color:var(--red)}
 .log{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:8px}
 .log li{font-size:17px}
 .log li.day{margin-top:12px;color:var(--red);font-variant:small-caps;letter-spacing:.05em;font-size:15px;border-bottom:1px solid var(--line)}
@@ -1675,7 +1680,8 @@ function journal(){
   const how=l.k!=="quiet"&&l.how?`<em>¶ ${esc(l.how.replace(/^ton conseil : /,"Tu lui as soufflé : ").replace(/^ton choix : /,"Tu as choisi : "))}</em>`:"";
   out+=`<li class="${l.k}">${how}${esc(l.txt)}</li>`;
  }
- return `<div class="orn"><span>Chronique</span></div><ol class="log">${out}</ol>`;
+ const items=out.split(/(?=<li)/);const shown=items.slice(0,4).join(""),rest=items.slice(4).join("");
+ return `<div class="orn"><span>Chronique</span></div><ol class="log">${shown}</ol>${rest?`<details class="more"><summary>Toute la chronique</summary><ol class="log">${rest}</ol></details>`:""}`;
 }
 function draw(force){
  if(!introSeen){app.innerHTML=`<section class="full"><h1>Le Pèlerin</h1>
@@ -1697,7 +1703,7 @@ function draw(force){
  if(!P){app.innerHTML=`<section class="full"><h2>Où commence ta vie ?</h2><div class="list">${Object.keys(R).map(k=>{const m=k.match(/^(.*) \((.*)\)$/);return `<button data-r="${esc(k)}">${esc(m[2])}<small>${esc(m[1])}</small></button>`}).join("")}<button data-r="hasard" class="alt">Au hasard</button></div>${LIVES.length?`<button class="alt2" id="back">Retour à mes vies</button>`:""}${(()=>{const u=unlocked();return u.length?`<details class="succs"><summary>Succès · ${u.length}/${SUCCES.length}</summary>${SUCCES.map(x=>u.includes(x.id)?`<div class="succ"><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`:`<div class="succ off"><b>???</b></div>`).join("")}</details>`:""})()}</section>`;
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>begin(b.dataset.r));const bk=$("back");if(bk)bk.onclick=()=>{view="lives";P=LIVES[0]||null;lastSig="";draw(true)};return}
  if(!P.revealed){const a=ca();
-  app.innerHTML=`<section class="full reveal">${portrait()}<h2>Tu es ${esc(P.nom)}</h2><div class="orn"><span>❦</span></div><p class="soft">${a<2?g("Nourrisson","Nourrissonne"):a<14?g("Garçon","Fille"):g("Homme","Femme")} de ${a<1?"quelques mois":a+" an"+(a>1?"s":"")}, an de grâce ${cy()}, à ${esc(place().n)}.</p>${fiche()}<button class="go" id="b">${voy()?"Prendre la route":"Commencer ta vie"}</button></section>`;
+  app.innerHTML=`<section class="full reveal">${portrait()}<h2>Tu es ${esc(P.nom)}</h2><p class="soft c">${a<2?g("Nourrisson","Nourrissonne"):a<14?g("Garçon","Fille"):g("Homme","Femme")} de ${a<1?"quelques mois":a+" an"+(a>1?"s":"")}, an de grâce ${cy()}, à ${esc(place().n)}.</p><p class="why1">${esc((voy()?P.why:P.goal.txt).charAt(0).toUpperCase()+(voy()?P.why:P.goal.txt).slice(1))}.</p><details class="more"><summary>En savoir plus</summary>${fiche()}</details><button class="go" id="b">${voy()?"Prendre la route":"Commencer ta vie"}</button></section>`;
   $("b").onclick=()=>{P.revealed=true;P.t0=now();P.stage=rnd(3,5);P.nextAt=awake(now()+rnd(...pace().ev)*1000);save();draw(true);askNotifs();syncNotifs()};return}
  const sig=JSON.stringify([isNight(),P.pending&&P.pending.at,P.pending&&(P.pending.path||[]).length,P.log.length,P.done,P.step]);
  if(sig===lastSig&&!force){updTimer();return}
@@ -1707,14 +1713,14 @@ function draw(force){
  else if(P.pending){
   const ev0=buildEvent(P.pending.ref),node=curNode(ev0),ev=asEv(ev0,node),trail=P.pending.trail||[];
   const decider=kid()&&P.tut&&P.tut.alive?tutTxt()+" décidera pour "+(P.sexe==="F"?"elle":"lui"):(ev.fate||small())?"le destin décidera":`${P.nom} agira seul${g("","e")}`;
-  body=`<div class="notif">${trail.length?"":`<p class="voice">« ${esc(voice(ev0))} »<small>— ${esc(P.nom)}</small></p>`}<h3>${esc(fmt(ev0.t))}</h3>${trail.length?`<p class="said">${esc(fmt(ev0.d()))}</p>${trail.map(x=>`<p class="said">› ${esc(x)}</p>`).join("")}<p>${esc(fmt(typeof node.d==="function"?node.d():node.d))}</p>`:`<p class="lt">${esc(fmt(ev0.d()))}</p>`}
-   ${node.input?`<input id="wi" class="wi" maxlength="120" placeholder="${esc(node.input.ph)}" autocomplete="off">`:""}<p class="ask">Que lui souffles-tu ?</p><div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(advice(fmt(c[0])))}</button>`).join("")}</div>
+  body=`<div class="notif">${trail.length?"":`<p class="voice">« ${esc(voice(ev0))} »<small>— ${esc(P.nom)}</small></p>`}${trail.length?`<p class="said">${esc(fmt(ev0.d()))}</p>${trail.map(x=>`<p class="said">› ${esc(x)}</p>`).join("")}<p>${esc(fmt(typeof node.d==="function"?node.d():node.d))}</p>`:`<p class="lt">${esc(fmt(ev0.d()))}</p>`}
+   ${node.input?`<input id="wi" class="wi" maxlength="120" placeholder="${esc(node.input.ph)}" autocomplete="off">`:""}<div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(advice(fmt(c[0])))}</button>`).join("")}</div>
    <div class="timer"><i id="tb"></i></div><div class="tnote" id="tn" data-d="${esc(decider)}"></div></div>`;
   try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
  } else body=`<p class="idle">${isNight()?`La nuit est tombée. Tu dors, ${voy()?"quelque part près de":"chez toi, à"} ${esc(place().n)}…`:!voy()?`${esc(WORK[P.goal?P.goal.k:"r85"])}, à ${esc(place().n)}…`:`${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…`}</p>`;
  if(!P.done&&!P.pending&&P.obj)body+=`<p class="obj">Objectif : ${esc(P.obj.txt)}, avant le ${esc(dateTxt(P.obj.due))}</p>`;
  const others=LIVES.map((L,i)=>[L,i]).filter(([L])=>L!==P&&L.pending&&!L.done);
- const top=`<div class="topbar"><button id="mv" class="alt2">Mes vies${LIVES.length>1?` (${LIVES.length})`:""}</button>${others.map(([L,i])=>`<button data-life="${i}" class="call">⚑ ${esc(L.nom)} t'appelle</button>`).join("")}</div>`;
+ const top=`<div class="topbar"><button id="mv" class="alt2">Mes vies</button>${others.map(([L,i])=>`<button data-life="${i}" class="call">⚑ ${esc(L.nom)} t'appelle</button>`).join("")}</div>`;
  app.innerHTML=top+`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small id="hl">${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
  app.querySelectorAll(".chs button").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
  const eb=$("epb");if(eb)eb.onclick=()=>{const v=($("ep").value||"").trim().slice(0,120);if(!v)return;P.epiDone=v;try{const h=heritageLoad();const l=h[h.length-1];if(l&&l.nom===P.nom){l.epi=v;flag("pelerin_heritage",JSON.stringify(h))}}catch(e){}save();lastSig="";draw(true)};
@@ -1729,7 +1735,7 @@ function updTimer(){
  const left=Math.max(0,P.pending.deadline-now()),tot=P.pending.deadline-P.pending.at;
  tb.style.width=(left/tot*100)+"%";
  const s=Math.ceil(left/1000),txt=s>=3600?Math.floor(s/3600)+" h "+String(Math.floor(s%3600/60)).padStart(2,"0"):s>=60?Math.floor(s/60)+" min":s+" s";
- tn.textContent=`Encore ${txt}, ensuite ${tn.dataset.d}.`;
+ tn.textContent=`${txt}`;
 }
 const COOL=()=>FAST?30e3:48*3600e3;
 const waitLeft=()=>0;

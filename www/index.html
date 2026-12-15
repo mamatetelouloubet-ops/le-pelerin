@@ -51,7 +51,8 @@ svg.dead{filter:grayscale(1) sepia(.3)}
 .me summary small{color:var(--soft);font-size:15px;font-style:italic}
 .me[open]>*:not(summary){margin-top:12px}
 .me p{margin:10px 0 0}
-.idle{text-align:center;color:var(--soft);margin:56px 0;font-size:20px;font-style:italic}
+.idle{text-align:center;color:var(--soft);margin:48px 0 20px;font-size:20px;font-style:italic}
+.sleep{text-align:center;color:var(--soft);font-size:15px;margin:8px 0 28px}.sleep b{color:var(--red);font-weight:500}
 .notif{position:relative;margin:24px 0;background:var(--card);color:var(--ink);border:1px solid var(--gold);outline:4px double var(--gold);outline-offset:3px;padding:20px 18px;animation:drop .5s ease-out;box-shadow:0 8px 18px rgba(60,40,10,.18)}
 @keyframes drop{from{transform:translateY(-14px);opacity:0}}
 .notif h3{font-size:16px;color:var(--red);font-variant:small-caps;letter-spacing:.06em;margin-bottom:8px}
@@ -73,7 +74,7 @@ svg.dead{filter:grayscale(1) sepia(.3)}
 .wi{width:100%;font:inherit;font-size:17px;margin-top:14px;padding:10px 12px;border:none;border-bottom:1px solid var(--ink);background:transparent;color:var(--ink);font-style:italic}
 .wi:focus{outline:none;border-bottom:2px solid var(--red)}
 .epi{margin-top:20px}
-.obj{text-align:center;color:var(--red);font-size:16px;margin:-36px 0 40px;font-variant:small-caps;letter-spacing:.03em}
+.obj{text-align:center;color:var(--red);font-size:16px;margin:0 0 32px;font-variant:small-caps;letter-spacing:.03em}
 .succ{background:rgba(255,248,230,.6);border:1px solid var(--gold);padding:10px 12px;margin-top:10px;text-align:left;display:grid;gap:2px}
 .succ small{color:var(--gold);font-size:13px;font-variant:small-caps}.succ b{font:700 16px "Cinzel Decorative",serif;color:var(--red)}.succ span{font-size:15px;color:var(--soft)}.succ.off{border-color:var(--line);opacity:.5}
 .succs summary{cursor:pointer;color:var(--soft);font-size:15px;margin-top:6px;font-variant:small-caps}
@@ -1020,7 +1021,7 @@ function deepPick(){
  const due=P.echoDay===P.day?-1:(P.echo||[]).findIndex(e=>!e.used&&P.day>=e.due);
  if(due>=0){P.echo[due].used=true;P.echoDay=P.day;return {t:"x",e:{...P.echo[due]}}}
  /* un rêve au réveil, une fois par jour au plus */
- if(P.day>(P.dreamDay||0)&&!small()&&Math.random()<.35){P.dreamDay=P.day;P.dreamSeen=P.dreamSeen||[];
+ if(P.justWoke&&!small()&&(P.justWoke=false,Math.random()<.5)){P.dreamDay=P.day;P.dreamSeen=P.dreamSeen||[];
   const sp=(P.echo||[]).some(e=>e.k==="vengeance"&&!e.used)&&!P.dreamSeen.includes("loup")?"loup":P.s<35&&!P.dreamSeen.includes("tombe")?"tombe":(P.comps||[]).some(c=>c.trait==="fragile")&&!P.dreamSeen.includes("pale")?"pale":null;
   if(sp)P.dreamSeen.push(sp);
   let v=rnd(0,99);for(let k=0;k<6&&(P.dreamV||[]).includes(v%REVES.length);k++)v=rnd(0,99);(P.dreamV=P.dreamV||[]).push(v%REVES.length);if(P.dreamV.length>4)P.dreamV.shift();
@@ -1477,9 +1478,27 @@ function syncTime(t){
  if(ca()>a0)P.log.push({day:P.day,lieu:place().n,how:"anniversaire",txt:`Tu as maintenant ${ca()} ans.${ca()===14?" On te considère désormais presque comme un adulte.":""}`,k:"quiet"});
 }
 /* la nuit, ton personnage dort : pas de notification entre 22 h et 7 h, sauf urgence */
-function awake(t){if(FAST)return t;const d=new Date(t),h=d.getHours();if(h>=22||h<7){if(h>=22)d.setDate(d.getDate()+1);d.setHours(7,rnd(0,90),0,0);return d.getTime()}return t}
-function schedule(base){const n=P.urgentNight;P.urgentNight=false;const t=base+nextDelay();return n?t:awake(t)}
-const isNight=()=>{if(FAST)return false;const h=new Date(now()).getHours();return h>=22||h<7};
+/* sommeil : 8 h de repos par 24 h, quand le joueur le décide ; sinon le personnage s'effondre */
+const SLEEPMS=()=>FAST?20e3:8*3600e3, AWAKEMAX=()=>FAST?40e3:16*3600e3;
+const asleep=()=>!!(P&&P.sleepUntil&&now()<P.sleepUntil);
+function awake(t){return P&&P.sleepUntil&&t<P.sleepUntil?P.sleepUntil+rnd(5,30)*60e3*(FAST?.01:1):t}
+function schedule(base){P.urgentNight=false;const t=base+nextDelay();return awake(t)}
+const isNight=()=>asleep();
+function sleepNow(t,forced){
+ P.sleepStart=t;P.sleepUntil=t+SLEEPMS();P.sleepForced=!!forced;
+ if(forced){P.s=Math.max(1,P.s-10);P.log.push({day:P.day,lieu:place().n,how:"épuisé",txt:`${P.nom} n'en peut plus. ${P.sexe==="F"?"Elle":"Il"} s'effondre de fatigue et s'endort là où ${P.sexe==="F"?"elle":"il"} est.`,k:"auto"})}
+ else P.log.push({day:P.day,lieu:place().n,how:"repos",txt:`${P.nom} s'endort.`,k:"quiet"});
+ if(P.nextAt<P.sleepUntil)P.nextAt=awake(P.nextAt);
+}
+function wakeUp(t,early){
+ const rest=Math.min(1,(t-P.sleepStart)/SLEEPMS());
+ P.sleepUntil=null;P.justWoke=true;
+ /* un sommeil écourté laisse une dette de fatigue */
+ P.awakeSince=t-(1-rest)*AWAKEMAX();
+ P.s=Math.min(100,P.s+Math.round(10*rest));
+ P.log.push({day:P.day,lieu:place().n,how:"réveil",txt:early?`Tu le réveilles avant l'heure. ${P.nom} se lève, encore fatigué${g("","e")}.`:`${P.nom} se réveille reposé${g("","e")}.`,k:"quiet"});
+ if(P.nextAt<t)P.nextAt=t+rnd(5,30)*60e3*(FAST?.01:1);
+}
 function step(t){
  syncTime(t);
  if(P.done)return;
@@ -1520,6 +1539,9 @@ function advance(){
    if(t>=P.pending.deadline){syncTime(P.pending.deadline);if(P.done){P.pending=null;continue}P.silent=(P.silent||0)+1;addTrust(-3);if(P.silent===3){addTrust(-8);P.log.push({day:P.day,lieu:place().n,how:"abandonné",txt:`Trois fois ${P.nom} t'a appelé, trois fois tu t'es tu. « Est-ce que tu existes seulement ? »`,k:"auto"})}const dl=P.pending.deadline;autoDialogue();checkGoal();checkObj();P.nextAt=schedule(dl);P.pending=null;continue}
    break;
   }
+  if(P.sleepUntil){if(t>=P.sleepUntil){wakeUp(P.sleepUntil,false);continue}break}
+  if(P.awakeSince==null)P.awakeSince=P.t0||t;
+  {const fa=P.awakeSince+AWAKEMAX();if(t>=fa&&fa<=P.nextAt){syncTime(fa);if(P.done)continue;sleepNow(fa,true);continue}}
   if(t>=P.nextAt){step(P.nextAt);checkGoal();checkObj();continue}
   break;
  }
@@ -1617,7 +1639,7 @@ function arrive(t){
 let LIVES=[],view=null;
 const ser=L=>({...L,seen:[...L.seen]});
 function save(){try{if(P&&!LIVES.includes(P))LIVES.push(P);localStorage.setItem("pelerin_vies",JSON.stringify(LIVES.map(ser)));localStorage.setItem("pelerin_cur",String(P?LIVES.indexOf(P):-1))}catch(e){}}
-function revive(d){d.seen=new Set(d.seen||[]);if(d.trust==null)d.trust=50;d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);if(d.revealed&&!d.t0){d.t0=Date.now()-((d.day||1)-1)*DAY();d.stage=5}return d}
+function revive(d){d.seen=new Set(d.seen||[]);if(d.revealed&&d.awakeSince==null)d.awakeSince=Date.now();if(d.trust==null)d.trust=50;d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);if(d.revealed&&!d.t0){d.t0=Date.now()-((d.day||1)-1)*DAY();d.stage=5}return d}
 function load(){try{
  let arr=JSON.parse(localStorage.getItem("pelerin_vies")||"null");
  if(!arr){const old=JSON.parse(localStorage.getItem("pelerin")||"null");arr=old&&old.nom?[old]:[]}
@@ -1704,8 +1726,8 @@ function draw(force){
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>begin(b.dataset.r));const bk=$("back");if(bk)bk.onclick=()=>{view="lives";P=LIVES[0]||null;lastSig="";draw(true)};return}
  if(!P.revealed){const a=ca();
   app.innerHTML=`<section class="full reveal">${portrait()}<h2>Tu es ${esc(P.nom)}</h2><p class="soft c">${a<2?g("Nourrisson","Nourrissonne"):a<14?g("Garçon","Fille"):g("Homme","Femme")} de ${a<1?"quelques mois":a+" an"+(a>1?"s":"")}, an de grâce ${cy()}, à ${esc(place().n)}.</p><p class="why1">${esc((voy()?P.why:P.goal.txt).charAt(0).toUpperCase()+(voy()?P.why:P.goal.txt).slice(1))}.</p><details class="more"><summary>En savoir plus</summary>${fiche()}</details><button class="go" id="b">${voy()?"Prendre la route":"Commencer ta vie"}</button></section>`;
-  $("b").onclick=()=>{P.revealed=true;P.t0=now();P.stage=rnd(3,5);P.nextAt=awake(now()+rnd(...pace().ev)*1000);save();draw(true);askNotifs();syncNotifs()};return}
- const sig=JSON.stringify([isNight(),P.pending&&P.pending.at,P.pending&&(P.pending.path||[]).length,P.log.length,P.done,P.step]);
+  $("b").onclick=()=>{P.revealed=true;P.t0=now();P.awakeSince=now();P.stage=rnd(3,5);P.nextAt=now()+rnd(...pace().ev)*1000;save();draw(true);askNotifs();syncNotifs()};return}
+ const sig=JSON.stringify([isNight(),Math.floor(now()/60e3),P.pending&&P.pending.at,P.pending&&(P.pending.path||[]).length,P.log.length,P.done,P.step]);
  if(sig===lastSig&&!force){updTimer();return}
  lastSig=sig;
  let body;
@@ -1717,13 +1739,20 @@ function draw(force){
    ${node.input?`<input id="wi" class="wi" maxlength="120" placeholder="${esc(node.input.ph)}" autocomplete="off">`:""}<div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(advice(fmt(c[0])))}</button>`).join("")}</div>
    <div class="timer"><i id="tb"></i></div><div class="tnote" id="tn" data-d="${esc(decider)}"></div></div>`;
   try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
- } else body=`<p class="idle">${isNight()?`La nuit est tombée. Tu dors, ${voy()?"quelque part près de":"chez toi, à"} ${esc(place().n)}…`:!voy()?`${esc(WORK[P.goal?P.goal.k:"r85"])}, à ${esc(place().n)}…`:`${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…`}</p>`;
+ } else body=`<p class="idle">${isNight()?`${esc(P.nom)} dort, ${voy()?"quelque part près de":"chez lui, à"} ${esc(place().n)}…`:!voy()?`${esc(WORK[P.goal?P.goal.k:"r85"])}, à ${esc(place().n)}…`:`${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…`}</p>`;
+ if(!P.done&&!P.pending){
+  const hm=ms=>{const m=Math.max(0,Math.round(ms/60e3));return m>=60?Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"):m+" min"};
+  if(asleep()){const d=new Date(P.sleepUntil);body+=`<p class="sleep">Réveil vers ${d.getHours()}h${String(d.getMinutes()).padStart(2,"0")}</p><div class="c"><button class="alt2" id="wake">Le réveiller maintenant</button></div>`}
+  else{const left=(P.awakeSince||now())+AWAKEMAX()-now();body+=`<div class="c"><button class="alt2" id="sleep">Le laisser dormir 8 h</button></div><p class="sleep">${left<3*3600e3?`<b>Il tombe de fatigue</b> : il s'effondrera dans ${hm(left)}`:`Il devra dormir d'ici ${hm(left)}`}</p>`}
+ }
  if(!P.done&&!P.pending&&P.obj)body+=`<p class="obj">Objectif : ${esc(P.obj.txt)}, avant le ${esc(dateTxt(P.obj.due))}</p>`;
  const others=LIVES.map((L,i)=>[L,i]).filter(([L])=>L!==P&&L.pending&&!L.done);
  const top=`<div class="topbar"><button id="mv" class="alt2">Mes vies</button>${others.map(([L,i])=>`<button data-life="${i}" class="call">⚑ ${esc(L.nom)} t'appelle</button>`).join("")}</div>`;
  app.innerHTML=top+`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small id="hl">${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
  app.querySelectorAll(".chs button").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
  const eb=$("epb");if(eb)eb.onclick=()=>{const v=($("ep").value||"").trim().slice(0,120);if(!v)return;P.epiDone=v;try{const h=heritageLoad();const l=h[h.length-1];if(l&&l.nom===P.nom){l.epi=v;flag("pelerin_heritage",JSON.stringify(h))}}catch(e){}save();lastSig="";draw(true)};
+ const sl=$("sleep");if(sl)sl.onclick=()=>{sleepNow(now(),false);save();lastSig="";draw(true);syncNotifs()};
+ const wk=$("wake");if(wk)wk.onclick=()=>{wakeUp(now(),true);save();lastSig="";draw(true);syncNotifs()};
  const ag=$("again");if(ag)ag.onclick=()=>{view="lives";lastSig="";draw(true)};
  const mv=$("mv");if(mv)mv.onclick=()=>{view="lives";lastSig="";draw(true)};
  app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});
@@ -1760,7 +1789,7 @@ function forecast(){
     if(P.pending.at!==seenAt){seenAt=P.pending.at;const ev=buildEvent(P.pending.ref);out.push({at:P.pending.at,title:P.nom,body:voice(ev)+" "+fmt(ev.t)+" — "+fmt(ev.d())});out.push({at:P.pending.deadline-25*60e3,title:P.nom,body:"Tu es là ? J'ai besoin de toi…"});}
     VT=P.pending.deadline;const n=P.log.length;advance();
     
-   }else{VT=P.nextAt;advance();}
+   }else{if(!P.sleepUntil&&P.awakeSince!=null){const fa=P.awakeSince+AWAKEMAX();if(fa<P.nextAt&&!out.some(o=>o.fa===fa))out.push({fa,at:fa-3600e3*(FAST?.005:1),title:P.nom,body:"Je tombe de fatigue… laisse-moi dormir."})}VT=P.sleepUntil&&P.sleepUntil<P.nextAt?P.sleepUntil:P.nextAt;advance();}
   }
   if(P.done){const l=P.log[P.log.length-1];out.push({at:VT,title:P.nom,body:l.txt});}
  }catch(e){}

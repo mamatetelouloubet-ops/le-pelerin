@@ -6,71 +6,87 @@
 <title>Le Pèlerin</title>
 <meta name="claude:search" content="Prototype d'application mobile minimaliste : tu vis la vie d'un pèlerin médiéval tiré au hasard, en route vers Compostelle. Le personnage vit seul ; tu ne reçois que des notifications pour les choix importants, sinon il décide sans toi. Écran sobre rouge profond, journal de route, histoire et légendes réelles entre 1100 et 1440.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#2a0d15;--bg2:#3d1420;--ink:#f3e9e1;--soft:#c9b3b0;--gold:#d9a521;--line:#ffffff1f}
+:root{color-scheme:light;--parch:#f3e5c4;--ink:#3a2615;--soft:#7a6247;--red:#9e1b1b;--gold:#b0812a;--blue:#26407a;--line:#cdb48a;--card:#fbf3dd}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.1;margin:0;font-weight:600}
-button{font:inherit;font-size:16px;min-height:48px;border-radius:12px;cursor:pointer;color:var(--ink);background:#ffffff10;border:1px solid var(--line);padding:10px 16px;text-align:left}
+body{margin:0;color:var(--ink);font:18px/1.55 "EB Garamond",Georgia,serif;overflow-x:clip;min-height:100vh;
+ background:radial-gradient(ellipse at 50% 0%,#f8ecd0 0%,transparent 60%),radial-gradient(ellipse at 50% 120%,#d9bf8c 0%,transparent 55%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),var(--parch);
+ box-shadow:inset 0 0 120px rgba(90,60,20,.35)}
+h1,h2,h3{margin:0;font-weight:600;line-height:1.1}
+h1,h2{font-family:"Cinzel Decorative",Georgia,serif;color:var(--red)}
+button{font:inherit;font-size:17px;min-height:48px;border-radius:4px;cursor:pointer;color:var(--ink);background:rgba(255,248,230,.55);border:1px solid var(--line);padding:10px 16px;text-align:left}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-main{max-width:560px;margin:0 auto;padding:20px 18px 60px}
-.full{min-height:88vh;display:flex;flex-direction:column;justify-content:center;gap:18px}
-.full h1{font-size:clamp(40px,11vw,56px);font-weight:800;color:var(--gold)}
-.full h2{font-size:30px}
-.full p{margin:0;color:var(--soft)}
-.go{background:var(--gold);color:#22161a;border:0;font-weight:700;text-align:center;margin-top:8px}
-.list{display:grid;gap:10px}
-.list button{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.list small{color:var(--soft);font-size:14px}
+main{max-width:560px;margin:0 auto;padding:20px 18px 70px}
+.full{min-height:88vh;display:flex;flex-direction:column;gap:16px}
+.full>:first-child{margin-top:auto}.full>:last-child{margin-bottom:auto}
+.full h1{font-size:clamp(40px,11vw,58px);text-align:center;text-shadow:0 1px 0 #e8cf8f}
+.full h2{font-size:28px;text-align:center}
+.full p{margin:0}
+.lt::first-letter{float:left;font:700 3.2em/0.82 "Cinzel Decorative",serif;color:#e9c46a;background:var(--blue);padding:.08em .1em .02em;margin:.06em .12em 0 0;border:2px solid var(--gold)}
+.go{background:var(--red);color:#f8ecd0;border:1px solid #6e1010;font-weight:600;text-align:center;margin-top:6px;box-shadow:0 2px 0 #6e1010}
+.orn{display:flex;align-items:center;gap:12px;color:var(--gold);margin:18px 0 6px;font-variant:small-caps;letter-spacing:.04em}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.orn span{color:var(--red);font-size:16px}
+.list{display:grid;gap:8px}
+.list button{display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,248,230,.6)}
+.list small{color:var(--soft);font-size:14px;font-style:italic}
 .list .alt{justify-content:center;border-style:dashed}
-.reveal svg{width:110px;height:138px}
-.soft{color:var(--soft);font-size:15px}
+.alt2{background:transparent;border:1px solid var(--line);color:var(--soft);text-align:center}
+.reveal svg{width:150px;height:175px;margin:0 auto;display:block;filter:drop-shadow(0 3px 4px rgba(60,40,10,.35))}
+svg.dead{filter:grayscale(1) sepia(.3)}
+.soft{color:var(--soft);font-size:16px}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
-.tags span{background:#ffffff14;border-radius:20px;padding:2px 10px;font-size:14px}
-.tags .rare{background:var(--gold);color:#22161a;font-weight:700}
-.gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:13px;color:var(--soft)}
-.gauges i{display:block;height:4px;background:#ffffff1a;border-radius:2px;margin-top:3px;overflow:hidden}
-.gauges b{display:block;height:100%;background:var(--gold)}
+.tags span{border:1px solid var(--line);border-radius:3px;padding:0 8px;font-size:15px;font-variant:small-caps;background:rgba(255,248,230,.5)}
+.tags .rare{background:var(--gold);color:#fff8e6;border-color:var(--gold)}
+.gauges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:14px;color:var(--soft);font-variant:small-caps}
+.gauges i{display:block;height:3px;background:var(--line);margin-top:3px;overflow:hidden}
+.gauges b{display:block;height:100%;background:var(--red)}
 .me{border-bottom:1px solid var(--line);padding-bottom:12px}
 .me summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}
 .me summary::-webkit-details-marker{display:none}
-.me summary svg{width:44px;height:55px;flex:none}
-.me summary b{display:block;font:600 19px Cinzel,serif}
-.me summary small{color:var(--soft);font-size:14px}
+.me summary svg{width:58px;height:68px;flex:none}
+.me summary b{display:block;font:700 20px "Cinzel Decorative",serif;color:var(--red)}
+.me summary small{color:var(--soft);font-size:15px;font-style:italic}
 .me[open]>*:not(summary){margin-top:12px}
 .me p{margin:10px 0 0}
-.idle{text-align:center;color:var(--soft);margin:56px 0;font-size:18px;font-style:italic}
-.notif{margin:24px 0;background:var(--ink);color:#1f1418;border-radius:18px;padding:18px;animation:drop .5s ease-out}
-@keyframes drop{from{transform:translateY(-16px);opacity:0}}
-.notif h3{font-size:20px;margin-bottom:8px}
-.voice{font:italic 18px/1.4 Georgia,serif;color:#5a1626;margin:0 0 12px}.voice small{display:block;font:13px "Alegreya Sans",sans-serif;color:#6b5a5f;margin-top:2px}
-.ask{margin:14px 0 -6px!important;font-size:13px;color:#6b5a5f;text-transform:none}
-.notif p{margin:0}.notif p.said{font-size:14px;color:#6b5a5f;margin-bottom:6px}.notif p+p{margin-top:6px}
-.chs{display:grid;gap:8px;margin-top:16px}
-.chs button{background:#fff;color:#1f1418;border:1px solid #d9ccd0}
-.timer{height:4px;background:#e3d8db;border-radius:2px;margin-top:16px;overflow:hidden}
-.timer i{display:block;height:100%;background:#5a1626;width:100%;transition:width 1s linear}
-.tnote{font-size:13px;color:#6b5a5f;margin-top:6px}
-.end{margin:40px 0;text-align:center}.end p{font-size:19px}
-.succ{background:#ffffff10;border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:10px;text-align:left;display:grid;gap:2px}
-.succ small{color:var(--gold);font-size:12px}.succ b{font:600 16px Cinzel,serif}.succ span{font-size:14px;color:var(--soft)}.succ.off{border-color:var(--line);opacity:.5}
-.succs summary{cursor:pointer;color:var(--soft);font-size:14px;margin-top:6px}
-.wi{width:100%;font:inherit;font-size:16px;margin-top:14px;padding:10px 12px;border-radius:10px;border:1px solid #d9ccd0;background:#fff;color:#1f1418}
-.end .wi{background:#ffffff14;color:var(--ink);border-color:var(--line)}.epi{margin-top:18px}
-.obj{text-align:center;color:var(--gold);font-size:15px;margin:-36px 0 40px}
-.topbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.topbar button{min-height:36px;padding:6px 12px;font-size:14px}
-.alt2{background:transparent;border:1px solid var(--line);color:var(--soft);text-align:center}
-.call{border-color:var(--gold)!important;color:var(--gold)!important}
-.lives .list button{display:grid;gap:2px;text-align:left}.lives .list button b{font:600 18px Cinzel,serif}.lives .list small{color:var(--soft);font-size:13px}.lives .list em{font-style:normal;font-size:14px;color:var(--soft)}.lives .list .call em{color:var(--gold)}.lives .list .dead{opacity:.55}
-.log{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:14px}
-.log li{border-left:2px solid var(--gold);padding-left:12px}
-.log li.quiet{border-left-color:var(--line);color:var(--soft)}
-.log li.auto{border-left-color:#c97a45}
-.log li.dead{border-left-color:#e05a6e}
-.log small{display:block;color:var(--soft);font-size:13px}
-.log em{display:block;font-style:normal;font-size:14px;color:var(--gold)}
+.idle{text-align:center;color:var(--soft);margin:56px 0;font-size:20px;font-style:italic}
+.notif{position:relative;margin:24px 0;background:var(--card);color:var(--ink);border:1px solid var(--gold);outline:4px double var(--gold);outline-offset:3px;padding:20px 18px;animation:drop .5s ease-out;box-shadow:0 8px 18px rgba(60,40,10,.18)}
+@keyframes drop{from{transform:translateY(-14px);opacity:0}}
+.notif h3{font-size:16px;color:var(--red);font-variant:small-caps;letter-spacing:.06em;margin-bottom:8px}
+.notif p{margin:0}
+.notif p.said{font-size:15px;color:var(--soft);margin-bottom:6px;font-style:italic}
+.notif p+p{margin-top:6px}
+.voice{font:italic 21px/1.35 "EB Garamond",serif;color:var(--blue);margin:0 0 12px!important;text-align:center}
+.voice small{display:block;font:15px "EB Garamond",serif;font-variant:small-caps;color:var(--soft);margin-top:4px}
+.ask{margin:16px 0 -4px!important;font-size:14px;color:var(--red);font-variant:small-caps;letter-spacing:.05em;text-align:center}
+.chs{display:grid;gap:8px;margin-top:14px}
+.chs button{background:rgba(255,250,236,.9);border:1px solid var(--line);color:var(--ink);padding-left:34px;position:relative}
+.chs button::before{content:"❧";position:absolute;left:12px;color:var(--red)}
+.chs button:active{background:#f1dfb4}
+.timer{height:2px;background:var(--line);margin-top:16px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--red);width:100%;transition:width 1s linear}
+.tnote{font-size:14px;color:var(--soft);margin-top:6px;font-style:italic;text-align:center}
+.end{margin:36px 0;text-align:center}.end p{font-size:20px;text-align:left}
+.explicit{font-size:24px;margin-bottom:16px}
+.wi{width:100%;font:inherit;font-size:17px;margin-top:14px;padding:10px 12px;border:none;border-bottom:1px solid var(--ink);background:transparent;color:var(--ink);font-style:italic}
+.wi:focus{outline:none;border-bottom:2px solid var(--red)}
+.epi{margin-top:20px}
+.obj{text-align:center;color:var(--red);font-size:16px;margin:-36px 0 40px;font-variant:small-caps;letter-spacing:.03em}
+.succ{background:rgba(255,248,230,.6);border:1px solid var(--gold);padding:10px 12px;margin-top:10px;text-align:left;display:grid;gap:2px}
+.succ small{color:var(--gold);font-size:13px;font-variant:small-caps}.succ b{font:700 16px "Cinzel Decorative",serif;color:var(--red)}.succ span{font-size:15px;color:var(--soft)}.succ.off{border-color:var(--line);opacity:.5}
+.succs summary{cursor:pointer;color:var(--soft);font-size:15px;margin-top:6px;font-variant:small-caps}
+.topbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.topbar button{min-height:36px;padding:4px 12px;font-size:15px;font-variant:small-caps}
+.call{border-color:var(--red)!important;color:var(--red)!important}
+.lives .list button{display:grid;gap:2px;text-align:left}.lives .list button b{font:700 18px "Cinzel Decorative",serif;color:var(--red)}.lives .list em{font-size:15px;color:var(--soft)}.lives .list .call em{color:var(--red)}.lives .list .dead{opacity:.55}
+.log{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:8px}
+.log li{font-size:17px}
+.log li.day{margin-top:12px;color:var(--red);font-variant:small-caps;letter-spacing:.05em;font-size:15px;border-bottom:1px solid var(--line)}
+.log li.quiet{color:var(--soft);font-style:italic}
+.log li.auto em{color:#8a5a1a}
+.log li.dead{color:var(--red)}
+.log em{display:block;font-style:normal;font-size:15px;color:var(--red)}
 </style>
 </head>
 <body>
@@ -1286,10 +1302,50 @@ function orphanEvent(cause,alone){
 /* ---------- Affichage ---------- */
 const SK={claire:"#f0c9a8",mate:"#b98457",noire:"#5b3a26"},HR={bruns:"#4a2c1a",noirs:"#1c1512",châtains:"#7a4a26",blonds:"#d9b45a",roux:"#c2521b"};
 function portrait(){
- const a=ca(),s=SK[P.peau],h=a>=55?"#bdb6ad":HR[P.chev],robe=P.rel==="juif"?"#3a4f7a":P.rel==="musulman"?"#e8e0cc":P.rel==="cathare"?"#1f1a1a":"#6b4a2e";
- const k=a<7?.62:a<14?.8:1;
- const long=P.sexe==="F"&&a>=7?`<path d="M30 40 Q28 78 36 84 L60 84 Q68 78 66 40Z" fill="${h}"/>`:"";
- return `<svg viewBox="0 0 96 120" aria-label="Ton portrait"><g transform="translate(${48-48*k} ${120-120*k}) scale(${k})">${long}<path d="M18 120 Q20 86 48 82 Q76 86 78 120Z" fill="${robe}"/><circle cx="48" cy="52" r="20" fill="${s}"/><path d="M28 50 Q30 28 48 28 Q66 28 68 50 Q60 38 48 38 Q36 38 28 50Z" fill="${h}"/><circle cx="41" cy="53" r="2" fill="#2a1a12"/><circle cx="55" cy="53" r="2" fill="#2a1a12"/>${P.signe==="cicatrice au visage"?'<path d="M56 46 L62 62" stroke="#8a3a2a" stroke-width="2"/>':""}${P.signe==="borgne"?'<path d="M36 50 L46 50" stroke="#111" stroke-width="5"/>':""}${a>=7?'<path d="M62 96 q6 -6 12 0 q-6 8 -12 0Z" fill="#f2e6c8"/>':""}</g></svg>`;
+ /* médaillon enluminé : le portrait change avec l'âge, le sexe, la foi, le métier et le destin */
+ const a=ca(),F=P.sexe==="F",sk=SK[P.peau],grey=a>=55,hair=grey?(a>=68?"#e6e1d8":"#a9a296"):HR[P.chev];
+ const relig=/moine|religieuse|clerc|oblat/.test(P.metier),knight=/chevalier/.test(P.metier),rich=/marchand/.test(P.metier);
+ const robe=relig?(F?"#1d1a1a":"#5a3d22"):knight?"#8a8f98":rich?"#8e1f1f":P.rel==="musulman"?"#efe6d2":P.rel==="juif"?"#2d3f6b":P.rel==="cathare"?"#262222":/paysan|berger|mendiant|charbon/.test(P.metier)?"#8a6d4a":"#4d6a3a";
+ const k=a<7?.66:a<14?.82:1,dead=P.done&&!P.log.some(l=>/^arrivée|une vie|objectif/.test(l.how))&&P.log.some(l=>l.k==="dead");
+ const seed=(P.nom.length*7+(P.an||0))%10;
+ const beard=!F&&a>=18&&!relig&&seed>3;
+ const veil=F&&(a>=16||relig);
+ const hat=voy()&&a>=12&&!relig&&!veil;
+ const ink="#3a2615";
+ let g="";
+ /* corps et vêtement */
+ g+=`<path d="M26 140 Q28 104 60 98 Q92 104 94 140Z" fill="${robe}" stroke="${ink}" stroke-width="1.2"/>`;
+ if(knight)g+=`<path d="M40 104 L60 116 L80 104" fill="none" stroke="#c9ccd2" stroke-width="2"/>`;
+ if(rich)g+=`<path d="M60 98 L60 140" stroke="#d6a640" stroke-width="2"/>`;
+ if(P.rel==="musulman"&&!F)g+=`<path d="M38 104 Q60 112 82 104" fill="none" stroke="#c9b48a" stroke-width="2"/>`;
+ /* cheveux longs derrière (fillettes et femmes sans voile) */
+ if(F&&!veil)g+=`<path d="M38 60 Q34 96 44 102 L76 102 Q86 96 82 60Z" fill="${hair}" stroke="${ink}" stroke-width="1"/>`;
+ /* voile ou guimpe */
+ if(veil)g+=`<path d="M34 66 Q34 34 60 32 Q86 34 86 66 L90 104 Q60 112 30 104Z" fill="${relig?"#1d1a1a":"#efe6d6"}" stroke="${ink}" stroke-width="1.2"/>`+(relig?`<path d="M44 58 Q60 92 76 58 L76 84 Q60 96 44 84Z" fill="#f4efe6"/>`:"");
+ /* cou et visage */
+ g+=`<rect x="53" y="82" width="14" height="14" fill="${sk}"/><ellipse cx="60" cy="66" rx="18" ry="22" fill="${sk}" stroke="${ink}" stroke-width="1.2"/>`;
+ /* cheveux */
+ if(!veil){
+  if(relig&&!F)g+=`<path d="M42 58 Q42 42 60 42 Q78 42 78 58 Q72 50 60 50 Q48 50 42 58Z" fill="${hair}" stroke="${ink}" stroke-width="1"/><ellipse cx="60" cy="47" rx="9" ry="4" fill="${sk}"/>`;
+  else if(P.rel==="musulman"&&!F&&a>=12)g+=`<path d="M40 56 Q40 34 60 34 Q80 34 80 56 Q70 46 60 46 Q50 46 40 56Z" fill="#f2ead8" stroke="${ink}" stroke-width="1.2"/><path d="M44 46 Q60 38 76 46" fill="none" stroke="#c9b48a"/>`;
+  else g+=`<path d="M41 62 Q40 42 60 41 Q80 42 79 62 Q76 50 60 50 Q46 50 41 62Z" fill="${hair}" stroke="${ink}" stroke-width="1"/>`;
+ }
+ /* barbe */
+ if(beard)g+=`<path d="M44 72 Q46 92 60 94 Q74 92 76 72 Q70 82 60 82 Q50 82 44 72Z" fill="${hair}" stroke="${ink}" stroke-width="1"/>`;
+ /* yeux, nez, bouche */
+ const eyeL=P.signe==="borgne"?`<path d="M47 63 L56 63" stroke="${ink}" stroke-width="4"/>`:`<path d="M48 64 q3 -2 6 0" fill="none" stroke="${ink}" stroke-width="1.4"/>`;
+ g+=eyeL+`<path d="M66 64 q3 -2 6 0" fill="none" stroke="${ink}" stroke-width="1.4"/><path d="M60 66 L58 74 L61 74" fill="none" stroke="${ink}" stroke-width="1"/>`;
+ g+=beard?"":`<path d="M55 79 q5 ${P.done?"-1":"2"} 10 0" fill="none" stroke="#8a3a2a" stroke-width="1.4"/>`;
+ /* rides */
+ if(a>=45)g+=`<path d="M50 54 q10 -3 20 0" fill="none" stroke="${ink}" stroke-width=".6" opacity=".6"/>`;
+ if(a>=60)g+=`<path d="M46 70 q2 4 0 8 M74 70 q-2 4 0 8" fill="none" stroke="${ink}" stroke-width=".6" opacity=".6"/>`;
+ if(P.signe==="cicatrice au visage")g+=`<path d="M68 56 L74 74" stroke="#8a2a1a" stroke-width="1.6"/>`;
+ /* chapeau de pèlerin et coquille */
+ if(hat)g+=`<ellipse cx="60" cy="44" rx="30" ry="7" fill="#6b4a2a" stroke="${ink}" stroke-width="1.2"/><path d="M46 44 Q48 28 60 28 Q72 28 74 44Z" fill="#6b4a2a" stroke="${ink}" stroke-width="1.2"/><path d="M56 36 q4 -5 8 0 q-4 5 -8 0Z" fill="#f4ead2" stroke="${ink}" stroke-width=".8"/>`;
+ else if(a>=12&&!relig)g+=`<path d="M70 118 q6 -7 12 0 q-6 8 -12 0Z" fill="#f4ead2" stroke="${ink}" stroke-width=".8"/>`;
+ /* médaillon : fond lapis semé d'or, double filet doré */
+ const dots=[[22,30],[98,30],[16,70],[104,70],[24,110],[96,110],[40,16],[80,16]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#d9b24a"/>`).join("");
+ return `<svg viewBox="0 0 120 140" aria-label="Portrait de ${esc(P.nom)}" class="${dead?"dead":""}"><defs><clipPath id="cl${seed}"><ellipse cx="60" cy="70" rx="54" ry="64"/></clipPath></defs><ellipse cx="60" cy="70" rx="54" ry="64" fill="#26407a"/><g clip-path="url(#cl${seed})">${dots}<g transform="translate(-14 -16) scale(1.24)"><g transform="translate(${60-60*k} ${140-140*k}) scale(${k})">${g}</g></g></g><ellipse cx="60" cy="70" rx="54" ry="64" fill="none" stroke="#b0812a" stroke-width="3"/><ellipse cx="60" cy="70" rx="57.5" ry="67.5" fill="none" stroke="#b0812a" stroke-width="1"/></svg>`;
 }
 function diff(){
  let d=0;const why=[];const add=(n,t)=>{d+=n;why.push(t)};const a=ca();
@@ -1613,11 +1669,17 @@ function fiche(){
 }
 function journal(){
  if(!P.log.length)return "";
- return `<ol class="log">${P.log.slice(-80).reverse().map(l=>`<li class="${l.k}"><small>Jour ${l.day} · ${esc(l.lieu)}</small>${l.k!=="quiet"&&l.how?`<em>${esc(l.how.replace(/^ton choix : /,"Tu as choisi : "))}</em>`:""}${esc(l.txt)}</li>`).join("")}</ol>`;
+ let last=null,out="";
+ for(const l of P.log.slice(-80).reverse()){
+  const key=l.day+"|"+l.lieu;if(key!==last){out+=`<li class="day">Jour ${l.day} · ${esc(l.lieu)}</li>`;last=key}
+  const how=l.k!=="quiet"&&l.how?`<em>¶ ${esc(l.how.replace(/^ton conseil : /,"Tu lui as soufflé : ").replace(/^ton choix : /,"Tu as choisi : "))}</em>`:"";
+  out+=`<li class="${l.k}">${how}${esc(l.txt)}</li>`;
+ }
+ return `<div class="orn"><span>Chronique</span></div><ol class="log">${out}</ol>`;
 }
 function draw(force){
  if(!introSeen){app.innerHTML=`<section class="full"><h1>Le Pèlerin</h1>
-   <p>Quelque part au Moyen Âge, une vie commence. Ce sera la tienne : un enfant qui traverse le pays, un pèlerin en route vers Compostelle, un forgeron dans sa forge, un curé dans sa paroisse… Une vie inventée, tirée au hasard, mais fidèle à son pays, à son époque et à ses légendes.</p>
+   <p class="lt">Quelque part au Moyen Âge, une vie commence. Ce sera la tienne : un enfant qui traverse le pays, un pèlerin en route vers Compostelle, un forgeron dans sa forge, un curé dans sa paroisse… Une vie inventée, tirée au hasard, mais fidèle à son pays, à son époque et à ses légendes.</p>
    <p>Tu ne contrôles pas ton personnage : tu es son ange gardien. Il vit, il vieillit, il décide sans toi. Quand il a besoin d'aide, il t'appelle, et tu lui souffles un conseil. Il t'écoutera… si tu as gagné sa confiance.</p>
    <button class="go" id="b">Commencer</button></section>`;
   $("b").onclick=()=>{flag("pelerin_intro","1");flag("pelerin_ange","1");introSeen=true;draw(true)};return}
@@ -1635,17 +1697,17 @@ function draw(force){
  if(!P){app.innerHTML=`<section class="full"><h2>Où commence ta vie ?</h2><div class="list">${Object.keys(R).map(k=>{const m=k.match(/^(.*) \((.*)\)$/);return `<button data-r="${esc(k)}">${esc(m[2])}<small>${esc(m[1])}</small></button>`}).join("")}<button data-r="hasard" class="alt">Au hasard</button></div>${LIVES.length?`<button class="alt2" id="back">Retour à mes vies</button>`:""}${(()=>{const u=unlocked();return u.length?`<details class="succs"><summary>Succès · ${u.length}/${SUCCES.length}</summary>${SUCCES.map(x=>u.includes(x.id)?`<div class="succ"><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`:`<div class="succ off"><b>???</b></div>`).join("")}</details>`:""})()}</section>`;
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>begin(b.dataset.r));const bk=$("back");if(bk)bk.onclick=()=>{view="lives";P=LIVES[0]||null;lastSig="";draw(true)};return}
  if(!P.revealed){const a=ca();
-  app.innerHTML=`<section class="full reveal">${portrait()}<h2>Tu es ${esc(P.nom)}</h2><p class="soft">${a<2?g("Nourrisson","Nourrissonne"):a<14?g("Garçon","Fille"):g("Homme","Femme")} de ${a<1?"quelques mois":a+" an"+(a>1?"s":"")}, an de grâce ${cy()}, à ${esc(place().n)}.</p>${fiche()}<button class="go" id="b">${voy()?"Prendre la route":"Commencer ta vie"}</button></section>`;
+  app.innerHTML=`<section class="full reveal">${portrait()}<h2>Tu es ${esc(P.nom)}</h2><div class="orn"><span>❦</span></div><p class="soft">${a<2?g("Nourrisson","Nourrissonne"):a<14?g("Garçon","Fille"):g("Homme","Femme")} de ${a<1?"quelques mois":a+" an"+(a>1?"s":"")}, an de grâce ${cy()}, à ${esc(place().n)}.</p>${fiche()}<button class="go" id="b">${voy()?"Prendre la route":"Commencer ta vie"}</button></section>`;
   $("b").onclick=()=>{P.revealed=true;P.t0=now();P.stage=rnd(3,5);P.nextAt=awake(now()+rnd(...pace().ev)*1000);save();draw(true);askNotifs();syncNotifs()};return}
  const sig=JSON.stringify([isNight(),P.pending&&P.pending.at,P.pending&&(P.pending.path||[]).length,P.log.length,P.done,P.step]);
  if(sig===lastSig&&!force){updTimer();return}
  lastSig=sig;
  let body;
- if(P.done){const last=P.log.slice().reverse().find(l=>/^(une vie|fin du voyage|arrivée|à bout)/.test(l.how)||l.k==="dead")||P.log[P.log.length-1],w=waitLeft();const ns=(P.newSucces||[]).map(id=>SUCCES.find(x=>x.id===id)).filter(Boolean);body=`<div class="end"><p>${esc(last.txt)}</p>${ns.map(x=>`<div class="succ"><small>Succès débloqué</small><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`).join("")}${!P.epiDone?`<div class="epi"><p class="soft">Ce que l'on gravera pour toi, pour ceux qui passeront après :</p><input id="ep" class="wi" maxlength="120" placeholder="Ton épitaphe"><button class="go" id="epb">Graver</button></div>`:`<p class="soft">Gravé : « ${esc(P.epiDone)} »</p>`}${w>0?`<p class="soft" id="cd">Une nouvelle vie pourra commencer dans ${fmtWait(w)}.</p>`:`<button class="go" id="again">Mes vies</button>`}</div>`}
+ if(P.done){const last=P.log.slice().reverse().find(l=>/^(une vie|fin du voyage|arrivée|à bout)/.test(l.how)||l.k==="dead")||P.log[P.log.length-1],w=waitLeft();const ns=(P.newSucces||[]).map(id=>SUCCES.find(x=>x.id===id)).filter(Boolean);body=`<div class="end"><h2 class="explicit">Ici s'achève la vie de ${esc(P.nom)}</h2><p class="lt">${esc(last.txt)}</p>${ns.map(x=>`<div class="succ"><small>Succès débloqué</small><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`).join("")}${!P.epiDone?`<div class="epi"><p class="soft">Ce que l'on gravera pour toi, pour ceux qui passeront après :</p><input id="ep" class="wi" maxlength="120" placeholder="Ton épitaphe"><button class="go" id="epb">Graver</button></div>`:`<p class="soft">Gravé : « ${esc(P.epiDone)} »</p>`}${w>0?`<p class="soft" id="cd">Une nouvelle vie pourra commencer dans ${fmtWait(w)}.</p>`:`<button class="go" id="again">Mes vies</button>`}</div>`}
  else if(P.pending){
   const ev0=buildEvent(P.pending.ref),node=curNode(ev0),ev=asEv(ev0,node),trail=P.pending.trail||[];
   const decider=kid()&&P.tut&&P.tut.alive?tutTxt()+" décidera pour "+(P.sexe==="F"?"elle":"lui"):(ev.fate||small())?"le destin décidera":`${P.nom} agira seul${g("","e")}`;
-  body=`<div class="notif">${trail.length?"":`<p class="voice">« ${esc(voice(ev0))} »<small>— ${esc(P.nom)}</small></p>`}<h3>${esc(fmt(ev0.t))}</h3>${trail.length?`<p class="said">${esc(fmt(ev0.d()))}</p>${trail.map(x=>`<p class="said">› ${esc(x)}</p>`).join("")}<p>${esc(fmt(typeof node.d==="function"?node.d():node.d))}</p>`:`<p>${esc(fmt(ev0.d()))}</p>`}
+  body=`<div class="notif">${trail.length?"":`<p class="voice">« ${esc(voice(ev0))} »<small>— ${esc(P.nom)}</small></p>`}<h3>${esc(fmt(ev0.t))}</h3>${trail.length?`<p class="said">${esc(fmt(ev0.d()))}</p>${trail.map(x=>`<p class="said">› ${esc(x)}</p>`).join("")}<p>${esc(fmt(typeof node.d==="function"?node.d():node.d))}</p>`:`<p class="lt">${esc(fmt(ev0.d()))}</p>`}
    ${node.input?`<input id="wi" class="wi" maxlength="120" placeholder="${esc(node.input.ph)}" autocomplete="off">`:""}<p class="ask">Que lui souffles-tu ?</p><div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(advice(fmt(c[0])))}</button>`).join("")}</div>
    <div class="timer"><i id="tb"></i></div><div class="tnote" id="tn" data-d="${esc(decider)}"></div></div>`;
   try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}

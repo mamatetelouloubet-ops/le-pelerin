@@ -12,11 +12,11 @@ let T=new Date(2026,11,13,10,0).getTime();Date.now=()=>T;
 const N=+process.argv[2]||10;
 let src=js.replace(/^\s*\{/,'').replace(/\}\s*$/,'');
 src+=`;
-const R2={vies:0,textesCasses:0,ecartsNotifications:0,choix:0,jours:0,memeQuePrecedent:0,fins:{}};const exemples=[];
+const R2={vies:0,textesCasses:0,ecartsNotifications:0,choix:0,jours:0,memeQuePrecedent:0,fins:{},fetes:{}};const exemples=[];
 for(let k=0;k<${N};k++){LIVES=[];P=null;begin("hasard");P.revealed=true;P.t0=now();P.awakeSince=now();P.stage=rnd(3,5);P.nextAt=now()+3600e3;save();const t0=T;R2.vies++;
  const auto=k%2==0;const FC=auto?forecast().filter(n=>n.body!=="Tu es là ? J'ai besoin de toi…"&&!/fatigue/.test(n.body)).map(n=>n.at):null;const RP=[],titres=[];
  let q=0;while(!P.done&&q++<9000){T+=20*60e3;tick();
-  if(P.pending&&!RP.includes(P.pending.at)){RP.push(P.pending.at);R2.choix++;const ev=buildEvent(P.pending.ref);const t=fmt(ev.t);if(titres.slice(-1).includes(t))R2.memeQuePrecedent++;titres.push(t);
+  if(P.pending&&!RP.includes(P.pending.at)){RP.push(P.pending.at);R2.choix++;const ev=buildEvent(P.pending.ref);const t=fmt(ev.t);if(titres.slice(-1).includes(t))R2.memeQuePrecedent++;titres.push(t);if(P.pending.ref.t==="fe")R2.fetes[t]=(R2.fetes[t]||0)+1;
    const txt=app.innerHTML.replace(/<[^>]+>/g," ");if(/undefined|NaN|\\$\\{|\\{e\\}|\\[object/.test(txt)){R2.textesCasses++;if(exemples.length<5)exemples.push(txt.replace(/\\s+/g," ").slice(0,300))}
    if(!auto){let g2=0;while(P.pending&&g2++<6){const nd=curNode(buildEvent(P.pending.ref));answer(Math.floor(Math.random()*nd.ch.length))}}}
   if(!auto&&!P.pending&&!asleep()&&new Date(T).getHours()===23)sleepNow(now(),false);}

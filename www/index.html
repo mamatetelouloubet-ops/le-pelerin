@@ -844,7 +844,7 @@ const TE=[
   ch:[["Payer sans discuter",{b:-5},"Le vin te donne mal à la tête toute la nuit."],["Exiger qu'il mesure devant toi",{r:"±",b:-2},"Toute la salle regarde…"],["Partir sans rien boire",{s:-3},"Une nuit sous un arbre, mais ta bourse est intacte."]],auto:{prudent:0,pieux:2,audacieux:1,rusé:1}},
  {tag:"Nouvelles du pays",need:()=>!kid()&&P.step>=3&&Math.random()<.4,t:"Nouvelles du pays",d:()=>`À ${place().n}, un pèlerin qui rentre chez lui vient de ta région. Il a des nouvelles de chez toi.`,
   ch:[["Lui demander des nouvelles",{f:"±"},"Tu retiens ton souffle…"],["Lui confier un message pour les tiens",{b:-1,r:+5},"Il promet de passer chez toi."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
- {tag:"Carême",need:()=>P.rel==="catholique"&&!kid()&&P.step>=1&&P.step<=7,t:"Le Carême",d:()=>`C'est le Carême. À ${place().n}, on ne mange ni viande ni œufs pendant quarante jours. Un fermier t'offre pourtant du lard, en cachette.`,
+ {tag:"Carême",need:()=>false,t:"Le Carême",d:()=>`C'est le Carême. À ${place().n}, on ne mange ni viande ni œufs pendant quarante jours. Un fermier t'offre pourtant du lard, en cachette.`,
   ch:[["Refuser et jeûner",{s:-5,f:+10},"Ton ventre crie, ton âme est en paix."],["Manger le lard en silence",{s:+8,f:-10},"Tu te confesseras plus tard. Peut-être."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
  {tag:"Corps",need:()=>P.step>=2&&!small()&&Math.random()<.3,t:"Les poux",d:()=>`Depuis ${place().n}, tu te grattes jour et nuit : poux, puces et gale, les compagnons de tous les pèlerins.`,
   ch:[["Acheter un onguent à l'apothicaire",{b:-2,s:+5},"Ça brûle, mais ça calme."],["Te laver à la rivière",{s:"±"},"L'eau est glacée…"],["Faire avec",{s:-5},"Comme tout le monde."]],auto:{prudent:0,pieux:2,audacieux:2,rusé:1}},
@@ -1439,14 +1439,85 @@ function buildEvent0(ref){
  if(ref.t==="q")return filler(ref);
  if(ref.t==="f")return FOLLOW[ref.k]||LATER[ref.k];
  if(ref.t==="te")return TE[ref.i];
+ if(ref.t==="fe")return feteEvent(ref.k,ref.y);
  if(ref.t==="E")return E[ref.i];
  if(ref.t==="h")return histFrom(ref.i,ref.past);
  if(ref.t==="o")return orphanEvent(ref.cause,ref.alone);
 }
+/* calendrier liturgique : Pâques calculée selon le comput julien de l'époque, fêtes fixes et mobiles */
+let ST=null;
+const chr=()=>/catholique|orthodoxe/.test(P.rel),cath=()=>P.rel==="catholique";
+const ordJ=(m,d)=>Math.round((Date.UTC(2001,m,d)-Date.UTC(2001,0,1))/864e5);
+const yAt=t=>P.t0?P.year+(new Date(t).getFullYear()-new Date(P.t0).getFullYear()):P.year;
+function paquesOrd(Y){const a=Y%4,b=Y%7,c=Y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,x=d+e+114;return ordJ(Math.floor(x/31)-1,(x%31)+1)}
+function litAt(t){
+ const D=new Date(t),o=ordJ(D.getMonth(),D.getDate()),Y=yAt(t),E=paquesOrd(Y),r=o-E,M=D.getMonth(),j=D.getDate();
+ if(r>=-49&&r<=-47)return"carnaval";
+ if(r>=-46&&r<=-8)return"careme";
+ if(r>=-7&&r<=-1)return"semaine";
+ if(r>=0&&r<=1)return"paques";
+ if(r>=36&&r<=38)return"rogations";
+ if(r>=49&&r<=50)return"pentecote";
+ if(r===60&&Y>=1317)return"fetedieu";
+ if(M===0&&j===6)return"rois";
+ if(M===1&&j===2)return"chandeleur";
+ if(M===5&&(j===23||j===24))return"saintjean";
+ if(M===7&&j===15)return"assomption";
+ if(M===8&&j===29)return"saintmichel";
+ if(M===10&&(j===1||j===2))return"toussaint";
+ if(M===10&&j===11)return"saintmartin";
+ if(M===11&&j>=24&&j<=26)return"noel";
+ if((M===10&&j===30)||(M===11&&j<=23))return"avent";
+ return null;
+}
+const FETES={
+ carnaval:{n:"jours gras",need:()=>chr()&&!small(),t:"Les jours gras",d:y=>`Demain commence le Carême. À ${place().n}, on mange tout le lard et les œufs qui restent, les jeunes gens courent les rues masqués, et un jongleur récite sur la place la bataille de Carême contre Charnage.`,
+  ch:[["Festoyer avec eux",{s:+8,b:-2,f:-3},"Tu manges à t'en faire mal au ventre. Demain, ce sera le pain sec."],["Écouter le jongleur",{r:+5},"Carême et Charnage se battent à coups de harengs et de jambons. Toute la place rit."],["Garder tes forces et ta bourse",{f:+3},"Tu regardes la fête de loin."]],auto:{prudent:2,pieux:2,audacieux:0,rusé:1}},
+ careme:{n:"Carême",need:()=>cath()&&!kid(),t:"Le Carême",d:y=>`Le prêtre t'a tracé une croix de cendre sur le front : c'est le Carême. Pendant quarante jours, à ${place().n} comme partout, on ne mange ni viande, ni œufs, ni laitage. Un fermier t'offre pourtant du lard, en cachette.`,
+  ch:[["Refuser et jeûner",{s:-5,f:+10},"Ton ventre crie, ton âme est en paix."],["Manger le lard en silence",{s:+8,f:-10},"Tu te confesseras plus tard. Peut-être."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ semaine:{n:"Semaine sainte",need:()=>(chr()||P.rel==="juif")&&!small(),t:"La Semaine sainte",d:y=>P.rel==="juif"?`C'est la Semaine sainte des chrétiens. À ${place().n}, ${y>=1215?"le concile de 1215 interdit aux juifs de se montrer dans les rues ces jours-là":"les juifs évitent de se montrer dans les rues ces jours-là"}. On raconte qu'en certaines villes, le Vendredi saint, on jette des pierres sur leurs maisons.`:`C'est la Semaine sainte. À ${place().n}, les cloches se taisent du Jeudi saint jusqu'à Pâques : des enfants courent les rues avec des crécelles de bois pour appeler aux offices.`,
+  ch:()=>P.rel==="juif"?[["Rester enfermé"+g("","e")+" jusqu'à Pâques",{r:+5,b:-2},"Derrière les volets clos, tu entends passer les crécelles et les chants."],["Sortir quand même pour tes affaires",{r:"±",b:+5},"Les regards te suivent dans chaque rue."]]:[["Suivre pieds nus la procession du Vendredi saint",{f:+10,s:-5},"Les pavés sont froids. Devant toi, on porte la croix voilée de noir."],["Profiter du calme pour te reposer",{s:+8},"La ville entière retient son souffle jusqu'à Pâques."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
+ paques:{n:"Pâques",need:()=>chr()&&!small(),t:"Pâques",d:y=>`C'est Pâques. À ${place().n}, les cloches sonnent de nouveau à toute volée, et l'on mange enfin des œufs et de l'agneau.${cath()&&y>=1215?" Depuis le concile de 1215, chaque chrétien doit se confesser et communier au moins une fois l'an, à Pâques.":""}`,
+  ch:[["Te confesser et communier",{f:+12},"Tu sors de l'église le cœur léger."],["Fêter avec les autres à table",{s:+10,b:-2},"Le premier œuf après le Carême a un goût de paradis."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ rogations:{n:"Rogations",need:()=>cath()&&!small(),t:"Les Rogations",d:y=>`Ce sont les Rogations. Pendant trois jours, les gens de ${place().n} suivent le curé, la croix et les bannières à travers les champs en chantant les litanies, pour que Dieu garde les récoltes du gel et de la grêle.`,
+  ch:[["Marcher avec la procession",{f:+8,s:-3},"Le curé asperge d'eau bénite chaque champ, chaque borne, chaque puits."],["Laisser passer la procession",{s:+3},"Les chants s'éloignent entre les blés verts."]],auto:{prudent:1,pieux:0,audacieux:1,rusé:1}},
+ pentecote:{n:"Pentecôte",need:()=>chr()&&!small(),t:"La Pentecôte",d:y=>`C'est la Pentecôte, le jour où les seigneurs aiment adouber leurs fils. Sur la place de ${place().n}, un jeune homme agenouillé reçoit l'épée, les éperons et la colée, puis l'on festoie jusqu'au soir.`,
+  ch:[["Regarder la fête",{s:+4,r:+3},"Le nouveau chevalier lance sa lance contre un mannequin. Il le manque. Tout le monde l'acclame quand même."],["Offrir tes services à sa maison",{r:"±",b:+5},"Un intendant t'écoute en mâchant une aile de poulet."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ fetedieu:{n:"Fête-Dieu",need:()=>cath()&&!small(),t:"La Fête-Dieu",d:y=>`C'est la Fête-Dieu. Les rues de ${place().n} sont jonchées d'herbes et de fleurs, les maisons tendues de draps, et le prêtre porte l'hostie sous un dais, entouré de cierges.`,
+  ch:[["T'agenouiller au passage du Saint-Sacrement",{f:+8},"La foule entière se courbe comme un champ sous le vent."],["Aider à joncher la rue de fleurs",{r:+6,s:-2},"Une voisine te tend un panier de pétales de roses."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ rois:{n:"fête des Rois",need:()=>chr()&&!small(),t:"La fête des Rois",d:y=>`C'est l'Épiphanie, la fête des Rois mages. À ${place().n}, on partage un gâteau où l'on a caché une fève : celui qui la trouve sera le roi du festin.`,
+  ch:[["Prendre ta part",{s:+5,r:"±"},"Tu croques prudemment… Qui sait ?"],["Laisser ta part à un enfant",{r:+6,f:+3},"Le petit la dévore avant même que tu aies fini ta phrase."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ chandeleur:{n:"Chandeleur",need:()=>chr()&&!small(),t:"La Chandeleur",d:y=>`C'est la Chandeleur. À ${place().n}, chacun porte un cierge à la procession. On le rapporte allumé, et on le rallumera pendant les orages pour protéger la maison.`,
+  ch:[["Acheter un cierge béni",{b:-1,f:+8},"Tu abrites la petite flamme de ta main jusqu'au soir."],["Regarder la procession passer",{f:+3},"Des centaines de flammes avancent dans le froid de février."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ saintjean:{n:"Saint-Jean",need:()=>!small(),t:"Les feux de la Saint-Jean",d:y=>`C'est la nuit de la Saint-Jean, la plus courte de l'année. À ${place().n}, on allume de grands feux ; les jeunes gens sautent par-dessus pour se porter chance, et chacun rapporte un tison contre la foudre.`,
+  ch:[["Sauter par-dessus le feu",{s:"±",r:+8},"Tu prends ton élan sous les cris de la foule…"],["Cueillir les herbes de la Saint-Jean",{s:+5},"On dit que le millepertuis cueilli cette nuit-là protège des maladies."],["Regarder de loin",{f:+2},"Les étincelles montent jusqu'aux étoiles."]],auto:{prudent:2,pieux:1,audacieux:0,rusé:1}},
+ assomption:{n:"Notre-Dame d'août",need:()=>cath()&&!small(),t:"Notre-Dame de la mi-août",d:y=>`C'est l'Assomption de la Vierge. À ${place().n}, on porte sa statue en procession, et les femmes font bénir des bouquets d'herbes qu'elles suspendront au-dessus de la porte.`,
+  ch:[["Suivre la procession",{f:+8},"Il fait chaud, la poussière colle aux pieds, les chants ne s'arrêtent pas."],["Faire bénir un bouquet d'herbes",{f:+4,s:+3},"Sauge, tanaisie, armoise : tu les garderas contre la fièvre."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+ saintmichel:{n:"Saint-Michel",need:()=>!small(),t:"La Saint-Michel",d:y=>`C'est la Saint-Michel, jour de terme. À ${place().n}, les tenanciers paient leurs redevances, et les maîtres louent valets et servantes pour l'année qui vient.`,
+  ch:()=>P.mode==="sed"?[["Payer ce que tu dois",{b:-4,r:+6},"L'intendant coche ton nom dans son registre."],["Demander un délai",{r:"±"},"L'intendant fronce les sourcils."]]:[["Te louer quelques jours",{b:+6,s:-5},"Un fermier t'embauche pour finir de rentrer son bois."],["Passer ton chemin",{s:+2},"La place est pleine de gens qui cherchent un maître."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ toussaint:{n:"Toussaint",need:()=>chr()&&!small(),t:"La nuit des morts",d:y=>`C'est la Toussaint, et demain le jour des Morts. Toute la nuit, les cloches de ${place().n} sonnent le glas pour les âmes du purgatoire ; on dépose du pain et des chandelles sur les tombes.`,
+  ch:[["Prier pour tes morts",{f:+10},"Tu prononces leurs noms un à un, à voix basse."],["Faire dire une messe pour eux",{b:-3,f:+15},"Le prêtre note leurs noms sur une feuille."],["Dormir, malgré les cloches",{s:+5},"Le glas berce ton sommeil."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:0}},
+ saintmartin:{n:"Saint-Martin",need:()=>!small(),t:"La Saint-Martin",d:y=>`C'est la Saint-Martin. À ${place().n}, on goûte le vin nouveau, les labours sont finis, et les paysans viennent payer leur cens au seigneur.`,
+  ch:[["Goûter le vin nouveau",{s:+5,f:-2},"Il est trouble, un peu aigre, et tout le monde le trouve merveilleux."],["Garder la tête claire",{r:+3},"Ce soir, il y aura des bagarres. Tu préfères les éviter."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
+ avent:{n:"Avent",need:()=>cath()&&!kid(),t:"L'Avent",d:y=>`C'est l'Avent. À ${place().n}, on se prépare à Noël : pas de noces ni de festins pendant ces quatre semaines, et les plus pieux jeûnent comme en Carême.`,
+  ch:[["Jeûner jusqu'à Noël",{f:+8,s:-4},"La faim t'accompagne, mais Noël approche."],["Manger comme d'habitude",{s:+3},"Le pain est bon, même en Avent."]],auto:{prudent:1,pieux:0,audacieux:1,rusé:1}},
+ noel:{n:"Noël",need:()=>chr(),t:"Noël",d:y=>`C'est Noël. À minuit, tout ${place().n} se presse à l'église pour la première des trois messes. Ensuite, on mange enfin gras et l'on crie « Noël ! » dans les rues.`,
+  ch:[["Aller à la messe de minuit",{f:+10,s:-2},"Les cierges, l'encens, la foule serrée : il fait presque chaud."],["Partager le repas d'une famille",{s:+10,r:+5},"On te fait une place près du feu, entre les enfants."],["Donner aux pauvres à la porte de l'église",{b:-2,f:+8},"Une vieille femme te bénit trois fois."]],auto:{prudent:1,pieux:0,audacieux:1,rusé:1}},
+};
+function fetePick(){
+ if(ST==null)return null;
+ const k=litAt(ST);if(!k)return null;
+ const F=FETES[k],key=k+yAt(ST);P.feteSeen=P.feteSeen||[];
+ if(P.feteSeen.includes(key)||!F.need())return null;
+ if(Math.random()<.5){P.feteSeen.push(key);return {t:"fe",k,y:yAt(ST)}}
+ return null;
+}
+function feteEvent(k,y){const F=FETES[k];return {tag:"Fête",t:F.t,d:()=>F.d(y),ch:typeof F.ch==="function"?F.ch():F.ch,auto:F.auto}}
 function pickEvent(){
  if(P.follow){const k=P.follow;P.follow=null;return {t:"f",k}}
  {const tp=threadPick();if(tp)return tp}
  {const dp=deepPick();if(dp)return dp}
+ {const fp=fetePick();if(fp)return fp}
  if(voy()&&!P.wallDone&&P.step>=3&&!small()&&Math.random()<.05){P.wallDone=true;return {t:"w"}}
  if(P.mode==="sed"){const sp=sedPick();if(sp)return sp}
  if(kid()&&P.tut&&P.tut.alive&&P.step>0&&Math.random()<.025)return {t:"o",alone:Math.random()<.3,cause:pick(["d'une fièvre en trois jours","d'une chute dans un ravin","d'un flux de ventre","d'une plaie qui s'est infectée"])};
@@ -1461,7 +1532,7 @@ function pickEvent(){
  return {t:"q",a:rnd(0,99),b:rnd(0,99),c:rnd(0,99)};
 }
 const autoIdx=ev=>{if(ev.fate)return Math.floor(Math.random()*ev.ch.length);if(!(kid()&&P.tut&&P.tut.alive)){const li=learnedIdx(ev);if(li!==null)return li}return Math.min(ev.auto[P.temp]??0,ev.ch.length-1)};
-const isImportant=(ref,ev)=>/^(x|d|c|l|h2|s|v|th|w)$/.test(ref.t)||ref.t==="g"||ref.t==="f"||ref.t==="te"||ref.t==="o"||IMPORTANT.test(ev.c||"")||/Danger pour toi/.test(ev.c||"");
+const isImportant=(ref,ev)=>/^(x|d|c|l|h2|s|v|th|w|fe)$/.test(ref.t)||ref.t==="g"||ref.t==="f"||ref.t==="te"||ref.t==="o"||IMPORTANT.test(ev.c||"")||/Danger pour toi/.test(ev.c||"");
 function syncTime(t){
  if(!P.t0)return;
  const a0=ca(),el=Math.max(0,t-P.t0);
@@ -1500,7 +1571,7 @@ function wakeUp(t,early){
  if(P.nextAt<t)P.nextAt=t+rnd(5,30)*60e3*(FAST?.01:1);
 }
 function step(t){
- syncTime(t);
+ ST=t;syncTime(t);
  if(P.done)return;
  if(voy()&&P.step>=(P.dest??9)){arrive(t);if(P.done)return}
  ensureObj();
@@ -1678,7 +1749,7 @@ const flag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStor
 let introSeen=!!flag("pelerin_intro"),lastSig="";
 const app=$("app");
 const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-function headline(){const a=ca(),d=new Date(now());return `${a<1?"quelques mois":a+" an"+(a>1?"s":"")} · ${place().n} · ${d.getDate()} ${MOIS[d.getMonth()]} ${cy()}, ${d.getHours()}h${String(d.getMinutes()).padStart(2,"0")}`}
+function headline(){const a=ca(),d=new Date(now());return `${a<1?"quelques mois":a+" an"+(a>1?"s":"")} · ${place().n} · ${d.getDate()} ${MOIS[d.getMonth()]} ${cy()}${(k=>k?" ("+FETES[k].n+")":"")(litAt(now()))}, ${d.getHours()}h${String(d.getMinutes()).padStart(2,"0")}`}
 function fiche(){
  const D=diff(),M=monde(),a=ca();
  const OF={Occitan:"Occitane",Normand:"Normande",Romain:"Romaine",Flamand:"Flamande",Bourguignon:"Bourguignonne",Castillan:"Castillane",Anglais:"Anglaise",Rhénan:"Rhénane",Portugais:"Portugaise",Éthiopien:"Éthiopienne",Arménien:"Arménienne","Maure de Grenade":"Mauresque de Grenade",Norvégien:"Norvégienne","Grec de Constantinople":"Grecque de Constantinople","Juif de Mayence":"Juive de Mayence"},TF={prudent:"prudente",audacieux:"audacieuse",pieux:"pieuse",rusé:"rusée"};

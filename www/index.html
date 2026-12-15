@@ -45,6 +45,8 @@ main{max-width:560px;margin:0 auto;padding:20px 18px 60px}
 .notif{margin:24px 0;background:var(--ink);color:#1f1418;border-radius:18px;padding:18px;animation:drop .5s ease-out}
 @keyframes drop{from{transform:translateY(-16px);opacity:0}}
 .notif h3{font-size:20px;margin-bottom:8px}
+.voice{font:italic 18px/1.4 Georgia,serif;color:#5a1626;margin:0 0 12px}.voice small{display:block;font:13px "Alegreya Sans",sans-serif;color:#6b5a5f;margin-top:2px}
+.ask{margin:14px 0 -6px!important;font-size:13px;color:#6b5a5f;text-transform:none}
 .notif p{margin:0}.notif p.said{font-size:14px;color:#6b5a5f;margin-bottom:6px}.notif p+p{margin-top:6px}
 .chs{display:grid;gap:8px;margin-top:16px}
 .chs button{background:#fff;color:#1f1418;border:1px solid #d9ccd0}
@@ -681,6 +683,7 @@ function makePilgrim(regName){
  /* le destin : un voyage, ou une vie sur place */
  p.mode=Math.random()<.5?"sed":"voy";
  if(p.mode==="sed"){setMission(p);p.why=p.goal.txt.charAt(0).toLowerCase()+p.goal.txt.slice(1);p.comps=[]}
+ p.trust=50;
  p.rs=(_rand()*4294967296)|0;
  return p;
 }
@@ -1185,6 +1188,32 @@ function writeText(more){
  if(more.write==="mur")P.log.push({day:P.day,lieu:place().n,how:"tu as gravé",txt:`« ${P.texts.mur} »`,k:""});
 }
 
+/* ===================== Tu es son ange gardien ===================== */
+const VOICES=[
+ [/Bataille|Siège|Guerre|Massacre|Danger|Exécution|Épidémie|Suite/,["J'ai peur. Aide-moi.","Mon cœur bat à tout rompre… que dois-je faire ?","Saint ange, protège-moi !","Je tremble. Dis-moi quoi faire, vite."]],
+ [/Deuil/,["Je suis seul{e} maintenant… ne me laisse pas.","Pourquoi ? Pourquoi lui ?"]],
+ [/Rêve/,["Cette nuit, j'ai cru entendre ta voix…","Tu étais là, dans mon rêve. Je le sais."]],
+ [/Lettre/,["Une lettre ! Pour moi ?","Des nouvelles de chez moi… enfin."]],
+ [/Fil rouge/,["Ce n'est pas un hasard. Je le sens.","Ça recommence… qu'en penses-tu ?"]],
+ [/Dilemme|Écho/,["Je ne sais pas quoi faire. Dis-moi.","Ma conscience me tiraille…","Qu'est-ce qui est juste, ici ?"]],
+ [/Compagnon/,["Je m'inquiète pour mon compagnon.","Je ne sais plus si je peux compter sur lui."]],
+ [/Rencontre|Dialogue|Écrire/,["Quelqu'un vient vers moi…","Je ne sais pas si je peux lui faire confiance.","Écoute ça…"]],
+ [/Mission|Travail|Village/,["Il faut que je m'occupe de ça…","Qu'est-ce que je fais ?"]],
+ [/./,["Qu'est-ce que je dois faire ?","Tu es là ? J'ai besoin de toi.","Guide-moi.","Dis-moi ce que tu en penses."]]
+];
+function voice(ev){const v=(VOICES.find(x=>x[0].test(ev.c||""))||VOICES[VOICES.length-1])[1];return fmt(v[(ev.t||"").length%v.length])}
+/* les réponses deviennent des conseils soufflés à l'oreille */
+const advice=l=>/^[«"]/.test(l)?l:l.replace(/^Te /,"Se ").replace(/^T'/,"S'").replace(/\bton\b/g,"son").replace(/\bta\b/g,"sa").replace(/\btes\b/g,"ses").replace(/\btoi\b/g,"lui").replace(/\bTe\b/,"Se");
+/* confiance : plus elle est haute, plus il t'écoute */
+const trust=()=>P.trust??50;
+const obeyP=()=>Math.max(.45,Math.min(.97,.45+trust()/100*.55));
+function addTrust(d,why){
+ const before=trust();P.trust=Math.max(0,Math.min(100,before+d));
+ if(before>=30&&P.trust<30)P.log.push({day:P.day,lieu:place().n,how:"il doute de toi",txt:`${P.nom} commence à douter de la voix qui lui parle. Il t'écoutera de moins en moins.`,k:"auto"});
+ if(before<70&&P.trust>=70)P.log.push({day:P.day,lieu:place().n,how:"il te fait confiance",txt:`${P.nom} a appris à écouter ta voix. Désormais, il te suit presque toujours.`,k:""});
+}
+const score=(a,b)=>(b.s-a.s)+(b.f-a.f)+(b.r-a.r)+(b.b-a.b)*2;
+
 /* ---------- La vie qui passe : petits moments de route, sans choix ---------- */
 const MOM=["Au petit matin","Dans la fraîcheur du matin","En milieu de journée","Sous le soleil de l'après-midi","En fin d'après-midi","À la tombée du jour"];
 const MET=["sous un ciel gris, ","dans un vent froid, ","sous une pluie fine, ","dans la poussière du chemin, ","sous un beau ciel clair, ","dans le brouillard, ","par une chaleur lourde, ",""];
@@ -1395,7 +1424,7 @@ function advance(){
  while(guard++<60&&!P.done){
   const t=now();
   if(P.pending){
-   if(t>=P.pending.deadline){syncTime(P.pending.deadline);if(P.done){P.pending=null;continue}autoDialogue();checkGoal();checkObj();P.nextAt=schedule(P.pending.deadline);P.pending=null;continue}
+   if(t>=P.pending.deadline){syncTime(P.pending.deadline);if(P.done){P.pending=null;continue}P.silent=(P.silent||0)+1;addTrust(-3);if(P.silent===3){addTrust(-8);P.log.push({day:P.day,lieu:place().n,how:"abandonné",txt:`Trois fois ${P.nom} t'a appelé, trois fois tu t'es tu. « Est-ce que tu existes seulement ? »`,k:"auto"})}autoDialogue();checkGoal();checkObj();P.nextAt=schedule(P.pending.deadline);P.pending=null;continue}
    break;
   }
   if(t>=P.nextAt){step(P.nextAt);checkGoal();checkObj();continue}
@@ -1424,7 +1453,16 @@ function answer(i){
  {const wi=$("wi");if(wi)P.inputVal=wi.value}
  const ev=buildEvent(P.pending.ref),node=curNode(ev),c=node.ch[i];
  if(c[3]&&c[3].next){partial(ev,node,i,"you");P.pending.deadline=Math.max(P.pending.deadline,now()+pace().ans*500);lastSig="";save();draw(true);syncNotifs();return}
- applyChoice(asEv(ev,node),i,"you",P.pending.l);
+ {const e2=asEv(ev,node),before={s:P.s,f:P.f,r:P.r,b:P.b};let j=i,mode="you";
+  if(!e2.fate&&!small()&&e2.ch.length>1&&Math.random()>obeyP()){
+   const alt=(()=>{const li=learnedIdx(e2);if(li!==null&&li!==i)return li;const a=Math.min(e2.auto[P.temp]??0,e2.ch.length-1);return a!==i?a:(i+1)%e2.ch.length})();
+   j=alt;mode="dis";learn(fmt(e2.ch[i][0]));
+  }
+  applyChoice(e2,j,mode,P.pending.l);
+  const sc=score(before,{s:P.s,f:P.f,r:P.r,b:P.b});P.silent=0;
+  if(mode==="you")addTrust(Math.max(-10,Math.min(8,Math.round(sc/3)))+2);
+  else addTrust(sc<0?2:-2);
+ }
  P.pending=null;P.nextAt=schedule(now());checkGoal();checkObj();if(P.done&&!P.checked){P.checked=true;checkSucces();saveHeritage()}save();draw(true);syncNotifs();
 }
 function applyChoice(ev,i,mode,l){
@@ -1460,8 +1498,8 @@ function applyChoice(ev,i,mode,l){
  /* une halte de quelques jours compte en heures ; seules les longues haltes arrêtent vraiment le voyage */
  if(more.day)P.hold=(P.hold||0)+(more.day>=7?more.day:more.day*.15)*DAY();
  const who=kid()&&P.tut&&P.tut.alive&&!ev.orphan?tutTxt()+" a décidé : ":(ev.fate||small())?"Le destin a décidé : ":domStyle()?`Tu as agi comme d'habitude, en ${g(...STYLEADJ[domStyle()])} : `:"Tu as agi d'instinct : ";
- const how=mode==="you"?"ton choix : "+label:mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
- P.log.push({day:P.day,lieu:l,how,txt:(mode==="quiet"?fmt(ev.d())+" ":"")+txt+extra,k:mode==="you"?"":mode==="auto"?"auto":"quiet"});
+ const how=mode==="dis"?`${P.nom} ne t'a pas écouté${g("","e")} et a choisi : `+label:mode==="you"?"ton conseil : "+label:mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
+ P.log.push({day:P.day,lieu:l,how,txt:(mode==="quiet"?fmt(ev.d())+" ":"")+txt+extra,k:mode==="you"?"":(mode==="auto"||mode==="dis")?"auto":"quiet"});
  P.last={label,txt:txt+extra,mode};
  const a=ca();
  if(more.end){P.done=true;P.log.push({day:P.day,lieu:l,how:"fin du voyage",txt:more.end,k:"dead"});}
@@ -1477,7 +1515,7 @@ function arrive(t){
 }
 /* ---------- Sauvegarde : la vie continue même page fermée ---------- */
 function save(){try{if(P)localStorage.setItem("pelerin",JSON.stringify({...P,seen:[...P.seen]}));else localStorage.removeItem("pelerin")}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem("pelerin")||"null");if(!d||!d.nom)return false;d.seen=new Set(d.seen);d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);P=d;if(P.revealed&&!P.t0){P.t0=Date.now()-(P.day-1)*DAY();P.stage=5}return true}catch(e){return false}}
+function load(){try{const d=JSON.parse(localStorage.getItem("pelerin")||"null");if(!d||!d.nom)return false;d.seen=new Set(d.seen);if(d.trust==null)d.trust=50;d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);P=d;if(P.revealed&&!P.t0){P.t0=Date.now()-(P.day-1)*DAY();P.stage=5}return true}catch(e){return false}}
 /* ---------- Succès : quand ton destin croise celui d'une personne qui a vraiment vécu ---------- */
 const arrived=()=>P.log.some(l=>l.how==="arrivée");
 const mk=l=>(P.marks||[]).some(m=>m.startsWith(l));
@@ -1516,7 +1554,7 @@ function fiche(){
  const D=diff(),M=monde(),a=ca();
  const OF={Occitan:"Occitane",Normand:"Normande",Romain:"Romaine",Flamand:"Flamande",Bourguignon:"Bourguignonne",Castillan:"Castillane",Anglais:"Anglaise",Rhénan:"Rhénane",Portugais:"Portugaise",Éthiopien:"Éthiopienne",Arménien:"Arménienne","Maure de Grenade":"Mauresque de Grenade",Norvégien:"Norvégienne","Grec de Constantinople":"Grecque de Constantinople","Juif de Mayence":"Juive de Mayence"},TF={prudent:"prudente",audacieux:"audacieuse",pieux:"pieuse",rusé:"rusée"};
  const tg=[g(P.orig,OF[P.orig]||P.orig),relTxt(),"peau "+P.peau,"cheveux "+(a>=55?"gris":P.chev),P.metier,P.signe!=="aucun"?P.signe:"",a>=7?g(P.temp,TF[P.temp]):""];
- const S=[["Santé","s",100],["Foi","f",100],["Bourse","b",60],["Réputation","r",100]];
+ const S=[["Confiance en toi","trust",100],["Santé","s",100],["Foi","f",100],["Bourse","b",60],["Réputation","r",100]];
  return `<div class="tags">${P.far?'<span class="rare">Venu'+g("","e")+' de très loin</span>':""}${tg.filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join("")}</div>
  ${a<14?`<p>${P.tut&&P.tut.alive?(voy()?"Tu voyages avec ":"Tu vis avec ")+esc(tutTxt())+".":"Tu n'as plus personne pour veiller sur toi."}</p>`:""}
  ${domStyle()?`<p>Au fil de tes choix, tu es devenu${g("","e")} ${g(...STYLEADJ[domStyle()])}.</p>`:""}
@@ -1534,9 +1572,10 @@ function journal(){
 function draw(force){
  if(!introSeen){app.innerHTML=`<section class="full"><h1>Le Pèlerin</h1>
    <p>Quelque part au Moyen Âge, une vie commence. Ce sera la tienne : un enfant qui traverse le pays, un pèlerin en route vers Compostelle, un forgeron dans sa forge, un curé dans sa paroisse… Une vie inventée, tirée au hasard, mais fidèle à son pays, à son époque et à ses légendes.</p>
-   <p>Tu ne contrôles pas ton personnage. Il marche, il vit, il vieillit sans toi. Ton téléphone vibrera quand un choix important se présentera. Si tu ne réponds pas à temps, il décidera seul.</p>
+   <p>Tu ne contrôles pas ton personnage : tu es son ange gardien. Il vit, il vieillit, il décide sans toi. Quand il a besoin d'aide, il t'appelle, et tu lui souffles un conseil. Il t'écoutera… si tu as gagné sa confiance.</p>
    <button class="go" id="b">Commencer</button></section>`;
-  $("b").onclick=()=>{flag("pelerin_intro","1");introSeen=true;draw(true)};return}
+  $("b").onclick=()=>{flag("pelerin_intro","1");flag("pelerin_ange","1");introSeen=true;draw(true)};return}
+ if(!flag("pelerin_ange")&&P&&P.revealed){app.innerHTML=`<section class="full"><h2>Tu es son ange gardien</h2><p>Ton personnage ne sait pas que tu existes. Il entend parfois une voix : la tienne.</p><p>Quand il a besoin d'aide, il t'appelle. Tu lui souffles un conseil… et il t'écoute, ou pas, selon la confiance qu'il a en toi. Guide-le bien, et il te suivra. Laisse-le seul trop souvent, et il cessera de croire en toi.</p><button class="go" id="ang">Veiller sur ${esc(P.nom)}</button></section>`;$("ang").onclick=()=>{flag("pelerin_ange","1");lastSig="";draw(true)};return}
  if(!P){app.innerHTML=`<section class="full"><h2>Où commence ta vie ?</h2><div class="list">${Object.keys(R).map(k=>{const m=k.match(/^(.*) \((.*)\)$/);return `<button data-r="${esc(k)}">${esc(m[2])}<small>${esc(m[1])}</small></button>`}).join("")}<button data-r="hasard" class="alt">Au hasard</button></div>${(()=>{const u=unlocked();return u.length?`<details class="succs"><summary>Succès · ${u.length}/${SUCCES.length}</summary>${SUCCES.map(x=>u.includes(x.id)?`<div class="succ"><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`:`<div class="succ off"><b>???</b></div>`).join("")}</details>`:""})()}</section>`;
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>begin(b.dataset.r));return}
  if(!P.revealed){const a=ca();
@@ -1549,9 +1588,9 @@ function draw(force){
  if(P.done){const last=P.log[P.log.length-1],w=waitLeft();const ns=(P.newSucces||[]).map(id=>SUCCES.find(x=>x.id===id)).filter(Boolean);body=`<div class="end"><p>${esc(last.txt)}</p>${ns.map(x=>`<div class="succ"><small>Succès débloqué</small><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`).join("")}${!P.epiDone?`<div class="epi"><p class="soft">Ce que l'on gravera pour toi, pour ceux qui passeront après :</p><input id="ep" class="wi" maxlength="120" placeholder="Ton épitaphe"><button class="go" id="epb">Graver</button></div>`:`<p class="soft">Gravé : « ${esc(P.epiDone)} »</p>`}${w>0?`<p class="soft" id="cd">Une nouvelle vie pourra commencer dans ${fmtWait(w)}.</p>`:`<button class="go" id="again">Vivre une autre vie</button>`}</div>`}
  else if(P.pending){
   const ev0=buildEvent(P.pending.ref),node=curNode(ev0),ev=asEv(ev0,node),trail=P.pending.trail||[];
-  const ds=domStyle(),decider=kid()&&P.tut&&P.tut.alive?tutTxt()+" décidera pour toi":(ev.fate||small())?"le destin décidera":ds?`tu agiras comme d'habitude, en ${g(...STYLEADJ[ds])}`:"tu agiras d'instinct";
-  body=`<div class="notif"><h3>${esc(fmt(ev0.t))}</h3>${trail.length?`<p class="said">${esc(fmt(ev0.d()))}</p>${trail.map(x=>`<p class="said">› ${esc(x)}</p>`).join("")}<p>${esc(fmt(typeof node.d==="function"?node.d():node.d))}</p>`:`<p>${esc(fmt(ev0.d()))}</p>`}
-   ${node.input?`<input id="wi" class="wi" maxlength="120" placeholder="${esc(node.input.ph)}" autocomplete="off">`:""}<div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(fmt(c[0]))}</button>`).join("")}</div>
+  const decider=kid()&&P.tut&&P.tut.alive?tutTxt()+" décidera pour "+(P.sexe==="F"?"elle":"lui"):(ev.fate||small())?"le destin décidera":`${P.nom} agira seul${g("","e")}`;
+  body=`<div class="notif">${trail.length?"":`<p class="voice">« ${esc(voice(ev0))} »<small>— ${esc(P.nom)}</small></p>`}<h3>${esc(fmt(ev0.t))}</h3>${trail.length?`<p class="said">${esc(fmt(ev0.d()))}</p>${trail.map(x=>`<p class="said">› ${esc(x)}</p>`).join("")}<p>${esc(fmt(typeof node.d==="function"?node.d():node.d))}</p>`:`<p>${esc(fmt(ev0.d()))}</p>`}
+   ${node.input?`<input id="wi" class="wi" maxlength="120" placeholder="${esc(node.input.ph)}" autocomplete="off">`:""}<p class="ask">Que lui souffles-tu ?</p><div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(advice(fmt(c[0])))}</button>`).join("")}</div>
    <div class="timer"><i id="tb"></i></div><div class="tnote" id="tn" data-d="${esc(decider)}"></div></div>`;
   try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
  } else body=`<p class="idle">${isNight()?`La nuit est tombée. Tu dors, ${voy()?"quelque part près de":"chez toi, à"} ${esc(place().n)}…`:!voy()?`${esc(WORK[P.goal?P.goal.k:"r85"])}, à ${esc(place().n)}…`:`${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…`}</p>`;
@@ -1590,10 +1629,9 @@ function forecast(){
   let guard=0,seenAt=null;
   while(!P.done&&guard++<2000&&out.length<60){
    if(P.pending){
-    if(P.pending.at!==seenAt){seenAt=P.pending.at;const ev=buildEvent(P.pending.ref);out.push({at:P.pending.at,title:fmt(ev.t),body:fmt(ev.d())});
-}
+    if(P.pending.at!==seenAt){seenAt=P.pending.at;const ev=buildEvent(P.pending.ref);out.push({at:P.pending.at,title:P.nom,body:voice(ev)+" "+fmt(ev.t)+" — "+fmt(ev.d())});out.push({at:P.pending.deadline-25*60e3,title:P.nom,body:"Tu es là ? J'ai besoin de toi…"});}
     VT=P.pending.deadline;const n=P.log.length;advance();
-    const a=P.log.slice(n).find(l=>l.k==="auto");if(a)out.push({at:VT,title:"Tu n'as pas répondu",body:a.how.replace(/^sans réponse de ta part — /,"")+". "+a.txt});
+    
    }else{VT=P.nextAt;advance();}
   }
   if(P.done){const l=P.log[P.log.length-1];out.push({at:VT,title:l.how==="arrivée"?"Compostelle":"Fin du voyage",body:l.txt});}

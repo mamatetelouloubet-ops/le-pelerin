@@ -947,11 +947,10 @@ function compEvent(c){
 }
 /* --- 3. Rêves, au réveil --- */
 const REVES=["Tu as rêvé de ta maison : la porte était ouverte, et personne ne répondait quand tu appelais.","Tu as rêvé d'un champ couvert d'étoiles, et d'une voix qui disait ton nom.","Tu as rêvé que tu marchais sur la mer jusqu'à Compostelle, sans jamais t'enfoncer.","Tu as rêvé de ta mère qui filait la laine en chantant une chanson oubliée.","Tu as rêvé d'une coquille qui saignait entre tes mains.","Tu as rêvé d'un vieillard qui te montrait le chemin avec son bâton, puis disparaissait."];
-function dreamEvent(v){
+function dreamEvent(v,sp){
  let d=REVES[v%REVES.length];
- if((P.echo||[]).some(e=>e.k==="vengeance"&&!e.used))d="Tu as rêvé d'un loup qui suivait tes traces depuis des jours, sans jamais se montrer.";
- else if(P.s<35)d="Tu as rêvé d'une tombe fraîchement creusée au bord du chemin. Ton nom était gravé sur la croix.";
- else if((P.comps||[]).some(c=>c.trait==="fragile"))d="Tu as rêvé que ton compagnon de route marchait devant toi, de plus en plus pâle, jusqu'à devenir transparent.";
+ const SP={loup:"Tu as rêvé d'un loup qui suivait tes traces depuis des jours, sans jamais se montrer.",tombe:"Tu as rêvé d'une tombe fraîchement creusée. Ton nom était gravé sur la croix.",pale:"Tu as rêvé que ton compagnon de route marchait devant toi, de plus en plus pâle, jusqu'à devenir transparent."};
+ if(sp&&SP[sp])d=SP[sp];
  return {c:"Rêve",t:"Au réveil",d:()=>`${d}`,ch:[["Y voir un présage et prier",{f:+8},"Tu pries longtemps, à genoux dans l'herbe mouillée."],["Raconter ton rêve à quelqu'un",{r:+3},"On t'écoute, on hoche la tête, on se signe."],["N'y plus penser",{},"Le jour se lève. La route t'attend."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}};
 }
 /* --- 4. Lettres --- */
@@ -978,10 +977,14 @@ function heritageEvent(h){
 }
 function deepPick(){
  /* échos arrivés à échéance */
- const due=(P.echo||[]).findIndex(e=>!e.used&&P.day>=e.due);
- if(due>=0){P.echo[due].used=true;return {t:"x",e:{...P.echo[due]}}}
+ const due=P.echoDay===P.day?-1:(P.echo||[]).findIndex(e=>!e.used&&P.day>=e.due);
+ if(due>=0){P.echo[due].used=true;P.echoDay=P.day;return {t:"x",e:{...P.echo[due]}}}
  /* un rêve au réveil, une fois par jour au plus */
- if(P.day>(P.dreamDay||0)&&!small()&&Math.random()<.35){P.dreamDay=P.day;return {t:"d",v:rnd(0,99)}}
+ if(P.day>(P.dreamDay||0)&&!small()&&Math.random()<.35){P.dreamDay=P.day;P.dreamSeen=P.dreamSeen||[];
+  const sp=(P.echo||[]).some(e=>e.k==="vengeance"&&!e.used)&&!P.dreamSeen.includes("loup")?"loup":P.s<35&&!P.dreamSeen.includes("tombe")?"tombe":(P.comps||[]).some(c=>c.trait==="fragile")&&!P.dreamSeen.includes("pale")?"pale":null;
+  if(sp)P.dreamSeen.push(sp);
+  let v=rnd(0,99);for(let k=0;k<6&&(P.dreamV||[]).includes(v%REVES.length);k++)v=rnd(0,99);(P.dreamV=P.dreamV||[]).push(v%REVES.length);if(P.dreamV.length>4)P.dreamV.shift();
+  return {t:"d",v,sp}}
  P.dreamDay=Math.max(P.dreamDay||0,P.day);
  /* compagnons */
  if((P.comps||[]).length&&Math.random()<.18){const c=pick(P.comps);if(c&&c.nom)return {t:"c",c:{...c}}}
@@ -989,7 +992,7 @@ function deepPick(){
  if(voy()&&!small()&&!(kid()&&P.tut&&!P.tut.alive)&&P.step>=1&&P.letterStep!==P.step&&Math.random()<.08){P.letterStep=P.step;return {t:"l"}}
  /* héritage */
  const H2=(P.heritage||[]).filter((h,i)=>!P.seen.has("her"+i)&&h.year<cy()&&cy()-h.year<200);
- if(H2.length&&P.step>=2&&Math.random()<.12){const h=pick(H2),i=P.heritage.indexOf(h);P.seen.add("her"+i);return {t:"h2",h}}
+ if(H2.length&&P.step>=2&&P.day-(P.herDay||-9)>=3&&Math.random()<.12){P.herDay=P.day;const h=pick(H2),i=P.heritage.indexOf(h);P.seen.add("her"+i);return {t:"h2",h}}
  return null;
 }
 
@@ -1190,7 +1193,7 @@ Math.random=()=>{if(typeof P==="undefined"||!P||P.rs==null)return _rand();let t=
 function buildEvent(ref){
  if(ref.t==="s"||ref.t==="v")return sedEvent(ref);
  if(ref.t==="x")return echoEvent(ref.e);
- if(ref.t==="d")return dreamEvent(ref.v);
+ if(ref.t==="d")return dreamEvent(ref.v,ref.sp);
  if(ref.t==="c")return compEvent(ref.c);
  if(ref.t==="l")return letterOffer();
  if(ref.t==="h2")return heritageEvent(ref.h);
@@ -1242,7 +1245,17 @@ function step(t){
  syncTime(t);
  if(P.done)return;
  if(P.step>=9){arrive(t);return}
- const ref=pickEvent(),ev=buildEvent(ref);
+ /* anti-répétition : jamais deux fois la même situation de suite */
+ let ref,ev;
+ P.recent=P.recent||[];
+ for(let k=0;k<10;k++){
+  ref=pickEvent();ev=buildEvent(ref);
+  if(/^(x|o|f|h2|l)$/.test(ref.t)||ref.t==="q")break;
+  const full=ev.t+"|"+String(typeof ev.d==="function"?ev.d():ev.d).slice(0,60);
+  const ttl=P.recent.slice(-6).map(x=>x.split("|")[0]);
+  if(!P.recent.includes(full)&&!ttl.includes(ev.t))break;
+ }
+ if(ref.t!=="q"){P.recent.push(ev.t+"|"+String(typeof ev.d==="function"?ev.d():ev.d).slice(0,60));if(P.recent.length>30)P.recent.shift()}
  if(isImportant(ref,ev)){P.pending={ref,l:place().n,at:t,deadline:t+pace().ans*1000};P.notified=false}
  else{applyChoice(ev,autoIdx(ev),"quiet",place().n);P.nextAt=schedule(t)}
 }

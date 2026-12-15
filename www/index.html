@@ -681,15 +681,24 @@ function makePilgrim(regName){
  if(/marchand/.test(metier))p.b=55; if(/mendiant/.test(metier))p.b=3; if(metier==="chevalier déchu"){p.r=60;p.b=15}
  if(/moine|religieuse|clerc|oblat/.test(metier))p.f=80; if(signe==="très fort")p.s=100;
  /* le destin : un voyage, ou une vie sur place */
- p.mode=Math.random()<.5?"sed":"voy";
- if(p.mode==="sed"){setMission(p);p.why=p.goal.txt.charAt(0).toLowerCase()+p.goal.txt.slice(1);p.comps=[]}
+ /* une vie, pas forcément un pèlerinage : parfois un voyage, le plus souvent une vie sur place */
+ p.mode=Math.random()<.65?"sed":"voy";
+ p.homeIdx=0;p.missions=0;
+ if(p.mode==="voy"){
+  const rt=R[regName].route.split(","),city=i=>rt[i].split("|")[0];
+  const pilgrim=/vœu|pénitence|guérison|abbaye|pèlerin/.test(why)||an<14&&Math.random()<.4;
+  p.dest=pilgrim?9:rnd(3,7);
+  if(!pilgrim&&an>=14)p.why=pick([`chercher du travail à ${city(p.dest)}, où l'on dit qu'on paie bien les bras`,`rejoindre de la famille installée à ${city(p.dest)}`,`fuir ton village, où l'on te veut du mal, jusqu'à ${city(p.dest)}`,`accompagner un convoi de marchands jusqu'à ${city(p.dest)}`,`tenter ta chance à ${city(p.dest)}`]);
+  if(an<14&&!pilgrim)p.dest=rnd(3,7);
+ }
+ if(p.mode==="sed"){setMission(p);p.missionStart=1;p.why=p.goal.txt.charAt(0).toLowerCase()+p.goal.txt.slice(1);p.comps=[]}
  p.trust=50;
  p.rs=(_rand()*4294967296)|0;
  return p;
 }
 const RELN={catholique:["chrétien","chrétienne"],cathare:["cathare","cathare"],juif:["juif","juive"],musulman:["musulman","musulmane"],orthodoxe:["chrétien d'Orient","chrétienne d'Orient"]};
 const relTxt=()=>RELN[P.rel][P.sexe==="H"?0:1];
-function place(){const [n,l]=R[P.reg].route.split(",")[P.mode==="sed"?0:Math.min(P.step,9)].split("|");return {n,l}}
+function place(){const [n,l]=R[P.reg].route.split(",")[P.mode==="sed"?(P.homeIdx||0):Math.min(P.step,P.dest??9)].split("|");return {n,l}}
 const foreign=()=>place().l!==P.lang;
 const tutTxt=()=>P.tut&&P.tut.alive?`${P.tut.role==="moine"?"":(["mère","tante","grand-mère"].includes(P.tut.role)?"ta ":"ton ")}${P.tut.role==="moine"?"":P.tut.role+", "}${P.tut.nom}`:"";
 const kid=()=>ca()<14;
@@ -1024,7 +1033,7 @@ const MISSIONS=[
 function setMission(p){
  const m=MISSIONS.find(x=>x[0].test(p.metier));p.goal={txt:m[1],k:m[2],need:m[3],prog:0};
 }
-const goalVal=()=>{const G=P.goal;if(!G)return 0;return G.k==="b100"?P.b:G.k==="r90"||G.k==="r85"?P.r:G.k==="enfance"?P.day:G.prog};
+const goalVal=()=>{const G=P.goal;if(!G)return 0;return G.k==="b100"||G.k==="bX"?P.b:G.k==="r90"||G.k==="r85"?P.r:G.k==="enfance"?P.day:G.prog};
 const goalPct=()=>P.goal?Math.min(100,Math.round(goalVal()/P.goal.need*100)):0;
 const WORK={clocher:"Tu dis la messe et visites tes paroissiens",forge:"Le marteau sonne sur l'enclume",terre:"Tu travailles ta terre",b100:"Tu tiens ton étal au marché",atelier:"La navette file sur le métier",r90:"Tu t'exerces aux armes",toit:"Tu tends la main sur le parvis",savoir:"Tu cueilles tes herbes",cour:"Tu chantes de taverne en taverne",maison:"Tu tailles des poutres",foyer:"Tu tiens ta maison",troupeau:"Tu gardes ton troupeau",apprentissage:"Tu apprends ton métier",enfance:"On veille sur toi",r85:"Tu vis ta vie au village"};
 /* événements propres au métier, qui font avancer la mission */
@@ -1068,10 +1077,24 @@ function sedPick(){
  return null;
 }
 function sedEvent(ref){const e=ref.t==="s"?SED[ref.i]:VIL[ref.i];return {c:e.c||"Mission",...e}}
+const NEXT=[
+ [()=>!P.wed&&ca()>=16&&ca()<45,()=>({txt:"Te marier et fonder un foyer",k:"foyer",need:6,prog:0})],
+ [()=>true,()=>({txt:"Gagner l'estime de tout ton entourage",k:"r85",need:Math.min(98,P.r+20),prog:0})],
+ [()=>true,()=>({txt:`Mettre de côté ${P.b+30} deniers pour tes vieux jours`,k:"bX",need:P.b+30,prog:0})],
+ [()=>P.rel==="catholique"&&(P.homeIdx||0)===0&&ca()>=14&&!P.pilgrimDone,()=>({txt:"Partir en pèlerinage à Compostelle",k:"pelerinage",need:1,prog:0})]
+];
 function checkGoal(){
- if(!P.goal||P.done)return;
- if(goalVal()>=P.goal.need&&P.day>=20){P.done=true;P.log.push({day:P.day,lieu:place().n,how:"mission accomplie",txt:`Ta mission est accomplie : ${P.goal.txt.charAt(0).toLowerCase()+P.goal.txt.slice(1)}. Ta vie, désormais, a laissé sa trace à ${place().n}.`,k:""})}
- else if(P.day>=60){P.done=true;P.log.push({day:P.day,lieu:place().n,how:"une vie",txt:`Les saisons passent à ${place().n}. Tu n'as pas tout accompli (${goalPct()} % de ta mission), mais tu as vécu ta vie, jour après jour, comme tant d'autres avant toi.`,k:""})}
+ if(P.done)return;
+ if(P.day>=60){const d=P.missions||0;P.done=true;P.pending=null;P.log.push({day:P.day,lieu:place().n,how:"une vie",txt:`Les années passent à ${place().n}. ${d?`Tu as accompli ${d} grand${d>1?"s":""} objectif${d>1?"s":""} de ta vie.`:"Tu n'as pas accompli tout ce que tu espérais."} Tu as vécu ta vie, jour après jour, comme tant d'autres avant toi.`,k:""});return}
+ if(!P.goal||voy())return;
+ if(goalVal()>=P.goal.need&&P.day-(P.missionStart||1)>=8){
+  P.missions=(P.missions||0)+1;P.f=Math.min(100,P.f+10);P.r=Math.min(100,P.r+10);
+  P.log.push({day:P.day,lieu:place().n,how:"objectif de vie accompli",txt:`${P.goal.txt} : c'est fait. Ta vie a laissé sa trace à ${place().n}.`,k:""});
+  if(P.goal.k==="foyer")P.wed=true;
+  const opts=NEXT.filter(x=>x[0]()).map(x=>x[1]);P.goal=pick(opts)();P.missionStart=P.day;
+  if(P.goal.k==="pelerinage"){P.pilgrimDone=true;P.mode="voy";P.dest=9;P.homeIdx=0;P.step=0;P.hold=(P.day-1)*DAY();P.stage=rnd(3,5);P.why="accomplir enfin le pèlerinage dont tu rêvais";P.goal=null;P.log.push({day:P.day,lieu:place().n,how:"nouveau départ",txt:"Tu prends le bâton et la besace : tu pars pour Compostelle.",k:""});return}
+  P.log.push({day:P.day,lieu:place().n,how:"nouvel objectif de vie",txt:`${P.goal.txt}.`,k:""});
+ }
 }
 
 /* ===================== Implication du joueur ===================== */
@@ -1161,7 +1184,7 @@ const dateTxt=day=>{const d=new Date((P.t0||now())+(day-1)*DAY());return `${d.ge
 function ensureObj(){
  if(P.obj||small()||!P.t0)return;
  const opts=[];
- if(voy()&&P.step<8){const st=(P.stage||5),walkDays=Math.max(0,P.day-1-(P.hold||0)/DAY()),left=Math.ceil((P.step+1)*st-walkDays)+1;
+ if(voy()&&P.step<(P.dest??9)-1){const st=(P.stage||5),walkDays=Math.max(0,P.day-1-(P.hold||0)/DAY()),left=Math.ceil((P.step+1)*st-walkDays)+1;
   const nx=R[P.reg].route.split(",")[P.step+1].split("|")[0];opts.push({k:"etape",txt:`Atteindre ${nx}`,target:P.step+1,due:P.day+Math.max(2,left)})}
  opts.push({k:"argent",txt:`Avoir ${P.b+8} deniers en poche`,target:P.b+8,due:P.day+4});
  if(P.s<70)opts.push({k:"sante",txt:"Reprendre des forces (santé à 85)",target:85,due:P.day+3});
@@ -1378,7 +1401,7 @@ function syncTime(t){
  const a0=ca(),el=Math.max(0,t-P.t0);
  P.day=1+Math.floor(el/DAY());
  const walk=Math.max(0,el-(P.hold||0));
- P.step=P.mode==="sed"?0:Math.min(9,Math.floor(walk/((P.stage||5)*DAY())));
+ P.step=P.mode==="sed"?(P.homeIdx||0):Math.min(P.dest??9,(P.homeIdx||0)+Math.floor(walk/((P.stage||5)*DAY())));
  /* risque de mourir chaque jour, selon l'âge, comme à l'époque */
  for(let d=(P.lastDay||1)+1;d<=P.day&&!P.done;d++){
   P.s=Math.min(100,P.s+15); /* le corps se remet un peu chaque jour */
@@ -1395,7 +1418,7 @@ const isNight=()=>{if(FAST)return false;const h=new Date(now()).getHours();retur
 function step(t){
  syncTime(t);
  if(P.done)return;
- if(P.step>=9){arrive(t);return}
+ if(voy()&&P.step>=(P.dest??9)){arrive(t);if(P.done)return}
  ensureObj();
  /* anti-répétition : jamais deux fois la même situation de suite */
  let ref,ev;
@@ -1424,7 +1447,7 @@ function advance(){
  while(guard++<60&&!P.done){
   const t=now();
   if(P.pending){
-   if(t>=P.pending.deadline){syncTime(P.pending.deadline);if(P.done){P.pending=null;continue}P.silent=(P.silent||0)+1;addTrust(-3);if(P.silent===3){addTrust(-8);P.log.push({day:P.day,lieu:place().n,how:"abandonné",txt:`Trois fois ${P.nom} t'a appelé, trois fois tu t'es tu. « Est-ce que tu existes seulement ? »`,k:"auto"})}autoDialogue();checkGoal();checkObj();P.nextAt=schedule(P.pending.deadline);P.pending=null;continue}
+   if(t>=P.pending.deadline){syncTime(P.pending.deadline);if(P.done){P.pending=null;continue}P.silent=(P.silent||0)+1;addTrust(-3);if(P.silent===3){addTrust(-8);P.log.push({day:P.day,lieu:place().n,how:"abandonné",txt:`Trois fois ${P.nom} t'a appelé, trois fois tu t'es tu. « Est-ce que tu existes seulement ? »`,k:"auto"})}const dl=P.pending.deadline;autoDialogue();checkGoal();checkObj();P.nextAt=schedule(dl);P.pending=null;continue}
    break;
   }
   if(t>=P.nextAt){step(P.nextAt);checkGoal();checkObj();continue}
@@ -1449,7 +1472,7 @@ function autoDialogue(){
   applyChoice(e2,i,"auto",P.pending.l);break}
 }
 function answer(i){
- if(!P.pending)return;
+ if(!P.pending||P.done)return;
  {const wi=$("wi");if(wi)P.inputVal=wi.value}
  const ev=buildEvent(P.pending.ref),node=curNode(ev),c=node.ch[i];
  if(c[3]&&c[3].next){partial(ev,node,i,"you");P.pending.deadline=Math.max(P.pending.deadline,now()+pace().ans*500);lastSig="";save();draw(true);syncNotifs();return}
@@ -1511,7 +1534,13 @@ function applyChoice(ev,i,mode,l){
  else if(P.s<=0){P.done=true;P.log.push({day:P.day,lieu:l,how:"fin du voyage",txt:P.s<=0?`À bout de forces, tu t'éteins ${voy()?"au bord du chemin":"dans ton lit"}, à ${l}, à ${a} ans.`:a<7?`Une fièvre t'emporte en une nuit, à ${l}. Tu avais ${a<1?"quelques mois":a+" ans"}. On t'enterre dans le cimetière des pèlerins.`:`Ton cœur s'arrête dans ton sommeil, à ${l}, à ${a} ans. Ta coquille sera portée jusqu'à Compostelle par un autre pèlerin.`,k:"dead"});}
 }
 function arrive(t){
- P.done=true;P.log.push({day:P.day,lieu:"Saint-Jacques-de-Compostelle",how:"arrivée",txt:`Après ${P.day} jours de route, tu t'agenouilles devant le tombeau de saint Jacques. Tu as ${ca()} ans.`+(cy()>=1179&&holyYear(cy())?` Cette année ${cy()}, la Saint-Jacques tombe un dimanche : c'est une année sainte, tous tes péchés sont pardonnés !`:""),k:""});
+ const n=place().n,toSJ=(P.dest??9)===9;
+ if(toSJ)P.log.push({day:P.day,lieu:"Saint-Jacques-de-Compostelle",how:"arrivée",txt:`Après ${P.day} jours de route, tu t'agenouilles devant le tombeau de saint Jacques. Tu as ${ca()} ans.`+(cy()>=1179&&holyYear(cy())?` Cette année ${cy()}, la Saint-Jacques tombe un dimanche : c'est une année sainte, tous tes péchés sont pardonnés !`:""),k:""});
+ else P.log.push({day:P.day,lieu:n,how:"arrivée à "+n,txt:`Te voilà à ${n}, au bout de ton voyage. Une nouvelle vie commence ici.`,k:""});
+ /* la vie continue sur place */
+ P.mode="sed";P.homeIdx=P.dest??9;P.step=P.homeIdx;P.comps=P.comps||[];
+ setMission(P);P.missionStart=P.day;
+ P.log.push({day:P.day,lieu:place().n,how:"nouvelle mission",txt:`${P.goal.txt}.`,k:""});
 }
 /* ---------- Sauvegarde : la vie continue même page fermée ---------- */
 function save(){try{if(P)localStorage.setItem("pelerin",JSON.stringify({...P,seen:[...P.seen]}));else localStorage.removeItem("pelerin")}catch(e){}}
@@ -1559,7 +1588,7 @@ function fiche(){
  ${a<14?`<p>${P.tut&&P.tut.alive?(voy()?"Tu voyages avec ":"Tu vis avec ")+esc(tutTxt())+".":"Tu n'as plus personne pour veiller sur toi."}</p>`:""}
  ${domStyle()?`<p>Au fil de tes choix, tu es devenu${g("","e")} ${g(...STYLEADJ[domStyle()])}.</p>`:""}
  ${(P.inv||[]).length?`<p>Dans ta besace : ${esc([...new Set(P.inv)].map(k=>ITEMS[k].n).join(", "))}.</p>`:""}
- ${voy()?`<p>Pourquoi tu marches : ${esc(P.why)}.</p>`:`<p>Ta mission : ${esc(P.goal.txt)}.</p><div class="gauges"><div><span>Mission</span><i><b style="width:${goalPct()}%"></b></i></div></div>`}
+ ${voy()?`<p>Pourquoi tu marches : ${esc(P.why)}. Destination : ${esc(R[P.reg].route.split(",")[P.dest??9].split("|")[0])}.</p>`:`<p>Ta mission : ${esc(P.goal.txt)}.</p><div class="gauges"><div><span>Mission</span><i><b style="width:${goalPct()}%"></b></i></div></div>`}
  ${(P.comps||[]).filter(c=>c.nom).length?`<p>Avec toi : ${esc(P.comps.filter(c=>c.nom).map(cTxt).join(" ; "))}.</p>`:""}
  <p class="soft">${esc(M.t)} ${M.ctx.slice(0,2).map(esc).join(" ")}</p>
  <div class="gauges">${S.map(([n,k,m])=>`<div><span>${n}</span><i><b style="width:${Math.max(0,Math.min(100,P[k]/m*100))}%"></b></i></div>`).join("")}</div>
@@ -1585,7 +1614,7 @@ function draw(force){
  if(sig===lastSig&&!force){updTimer();return}
  lastSig=sig;
  let body;
- if(P.done){const last=P.log[P.log.length-1],w=waitLeft();const ns=(P.newSucces||[]).map(id=>SUCCES.find(x=>x.id===id)).filter(Boolean);body=`<div class="end"><p>${esc(last.txt)}</p>${ns.map(x=>`<div class="succ"><small>Succès débloqué</small><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`).join("")}${!P.epiDone?`<div class="epi"><p class="soft">Ce que l'on gravera pour toi, pour ceux qui passeront après :</p><input id="ep" class="wi" maxlength="120" placeholder="Ton épitaphe"><button class="go" id="epb">Graver</button></div>`:`<p class="soft">Gravé : « ${esc(P.epiDone)} »</p>`}${w>0?`<p class="soft" id="cd">Une nouvelle vie pourra commencer dans ${fmtWait(w)}.</p>`:`<button class="go" id="again">Vivre une autre vie</button>`}</div>`}
+ if(P.done){const last=P.log.slice().reverse().find(l=>/^(une vie|fin du voyage|arrivée|à bout)/.test(l.how)||l.k==="dead")||P.log[P.log.length-1],w=waitLeft();const ns=(P.newSucces||[]).map(id=>SUCCES.find(x=>x.id===id)).filter(Boolean);body=`<div class="end"><p>${esc(last.txt)}</p>${ns.map(x=>`<div class="succ"><small>Succès débloqué</small><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`).join("")}${!P.epiDone?`<div class="epi"><p class="soft">Ce que l'on gravera pour toi, pour ceux qui passeront après :</p><input id="ep" class="wi" maxlength="120" placeholder="Ton épitaphe"><button class="go" id="epb">Graver</button></div>`:`<p class="soft">Gravé : « ${esc(P.epiDone)} »</p>`}${w>0?`<p class="soft" id="cd">Une nouvelle vie pourra commencer dans ${fmtWait(w)}.</p>`:`<button class="go" id="again">Vivre une autre vie</button>`}</div>`}
  else if(P.pending){
   const ev0=buildEvent(P.pending.ref),node=curNode(ev0),ev=asEv(ev0,node),trail=P.pending.trail||[];
   const decider=kid()&&P.tut&&P.tut.alive?tutTxt()+" décidera pour "+(P.sexe==="F"?"elle":"lui"):(ev.fate||small())?"le destin décidera":`${P.nom} agira seul${g("","e")}`;
@@ -1634,7 +1663,7 @@ function forecast(){
     
    }else{VT=P.nextAt;advance();}
   }
-  if(P.done){const l=P.log[P.log.length-1];out.push({at:VT,title:l.how==="arrivée"?"Compostelle":"Fin du voyage",body:l.txt});}
+  if(P.done){const l=P.log[P.log.length-1];out.push({at:VT,title:P.nom,body:l.txt});}
  }catch(e){}
  VT=null;P=real;
  return out.filter(n=>n.at>Date.now()+2000).sort((a,b)=>a.at-b.at);

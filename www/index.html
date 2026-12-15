@@ -60,6 +60,10 @@ main{max-width:560px;margin:0 auto;padding:20px 18px 60px}
 .wi{width:100%;font:inherit;font-size:16px;margin-top:14px;padding:10px 12px;border-radius:10px;border:1px solid #d9ccd0;background:#fff;color:#1f1418}
 .end .wi{background:#ffffff14;color:var(--ink);border-color:var(--line)}.epi{margin-top:18px}
 .obj{text-align:center;color:var(--gold);font-size:15px;margin:-36px 0 40px}
+.topbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.topbar button{min-height:36px;padding:6px 12px;font-size:14px}
+.alt2{background:transparent;border:1px solid var(--line);color:var(--soft);text-align:center}
+.call{border-color:var(--gold)!important;color:var(--gold)!important}
+.lives .list button{display:grid;gap:2px;text-align:left}.lives .list button b{font:600 18px Cinzel,serif}.lives .list small{color:var(--soft);font-size:13px}.lives .list em{font-style:normal;font-size:14px;color:var(--soft)}.lives .list .call em{color:var(--gold)}.lives .list .dead{opacity:.55}
 .log{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:14px}
 .log li{border-left:2px solid var(--gold);padding-left:12px}
 .log li.quiet{border-left-color:var(--line);color:var(--soft)}
@@ -698,7 +702,7 @@ function makePilgrim(regName){
 }
 const RELN={catholique:["chrétien","chrétienne"],cathare:["cathare","cathare"],juif:["juif","juive"],musulman:["musulman","musulmane"],orthodoxe:["chrétien d'Orient","chrétienne d'Orient"]};
 const relTxt=()=>RELN[P.rel][P.sexe==="H"?0:1];
-function place(){const [n,l]=R[P.reg].route.split(",")[P.mode==="sed"?(P.homeIdx||0):Math.min(P.step,P.dest??9)].split("|");return {n,l}}
+function place(){const [n,l]=R[P.reg].route.split(",")[P.mode==="sed"?(P.homeIdx||0):Math.min(P.step||0,P.dest??9)].split("|");return {n,l}}
 const foreign=()=>place().l!==P.lang;
 const tutTxt=()=>P.tut&&P.tut.alive?`${P.tut.role==="moine"?"":(["mère","tante","grand-mère"].includes(P.tut.role)?"ta ":"ton ")}${P.tut.role==="moine"?"":P.tut.role+", "}${P.tut.nom}`:"";
 const kid=()=>ca()<14;
@@ -1435,12 +1439,17 @@ function step(t){
  else{applyChoice(ev,autoIdx(ev),"quiet",place().n);P.nextAt=schedule(t)}
 }
 function tick(){
- if(!P||P.done||!P.revealed){draw();return}
- const n0=P.log.length,p0=P.pending&&P.pending.at;
- advance();
- if(P.done&&!P.checked){P.checked=true;checkSucces();saveHeritage()}
- save();draw();
- if(P.log.length!==n0||(P.pending&&P.pending.at)!==p0)syncNotifs();
+ const cur=P;let changed=false;
+ for(const L of LIVES){
+  if(!L.revealed||L.done)continue;
+  P=L;const n0=P.log.length,p0=P.pending&&P.pending.at;
+  advance();
+  if(P.done&&!P.checked){P.checked=true;checkSucces();saveHeritage()}
+  if(P.log.length!==n0||(P.pending&&P.pending.at)!==p0)changed=true;
+ }
+ P=cur;
+ if(LIVES.length)save();draw();
+ if(changed)syncNotifs();
 }
 function advance(){
  let guard=0;
@@ -1543,8 +1552,16 @@ function arrive(t){
  P.log.push({day:P.day,lieu:place().n,how:"nouvelle mission",txt:`${P.goal.txt}.`,k:""});
 }
 /* ---------- Sauvegarde : la vie continue même page fermée ---------- */
-function save(){try{if(P)localStorage.setItem("pelerin",JSON.stringify({...P,seen:[...P.seen]}));else localStorage.removeItem("pelerin")}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem("pelerin")||"null");if(!d||!d.nom)return false;d.seen=new Set(d.seen);if(d.trust==null)d.trust=50;d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);P=d;if(P.revealed&&!P.t0){P.t0=Date.now()-(P.day-1)*DAY();P.stage=5}return true}catch(e){return false}}
+/* plusieurs vies en même temps */
+let LIVES=[],view=null;
+const ser=L=>({...L,seen:[...L.seen]});
+function save(){try{if(P&&!LIVES.includes(P))LIVES.push(P);localStorage.setItem("pelerin_vies",JSON.stringify(LIVES.map(ser)));localStorage.setItem("pelerin_cur",String(P?LIVES.indexOf(P):-1))}catch(e){}}
+function revive(d){d.seen=new Set(d.seen||[]);if(d.trust==null)d.trust=50;d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);if(d.revealed&&!d.t0){d.t0=Date.now()-((d.day||1)-1)*DAY();d.stage=5}return d}
+function load(){try{
+ let arr=JSON.parse(localStorage.getItem("pelerin_vies")||"null");
+ if(!arr){const old=JSON.parse(localStorage.getItem("pelerin")||"null");arr=old&&old.nom?[old]:[]}
+ LIVES=arr.filter(d=>d&&d.nom).map(revive);
+ const c=+(localStorage.getItem("pelerin_cur")??(LIVES.length?0:-1));P=LIVES[c]||null;return !!P}catch(e){return false}}
 /* ---------- Succès : quand ton destin croise celui d'une personne qui a vraiment vécu ---------- */
 const arrived=()=>P.log.some(l=>l.how==="arrivée");
 const mk=l=>(P.marks||[]).some(m=>m.startsWith(l));
@@ -1605,8 +1622,18 @@ function draw(force){
    <button class="go" id="b">Commencer</button></section>`;
   $("b").onclick=()=>{flag("pelerin_intro","1");flag("pelerin_ange","1");introSeen=true;draw(true)};return}
  if(!flag("pelerin_ange")&&P&&P.revealed){app.innerHTML=`<section class="full"><h2>Tu es son ange gardien</h2><p>Ton personnage ne sait pas que tu existes. Il entend parfois une voix : la tienne.</p><p>Quand il a besoin d'aide, il t'appelle. Tu lui souffles un conseil… et il t'écoute, ou pas, selon la confiance qu'il a en toi. Guide-le bien, et il te suivra. Laisse-le seul trop souvent, et il cessera de croire en toi.</p><button class="go" id="ang">Veiller sur ${esc(P.nom)}</button></section>`;$("ang").onclick=()=>{flag("pelerin_ange","1");lastSig="";draw(true)};return}
- if(!P){app.innerHTML=`<section class="full"><h2>Où commence ta vie ?</h2><div class="list">${Object.keys(R).map(k=>{const m=k.match(/^(.*) \((.*)\)$/);return `<button data-r="${esc(k)}">${esc(m[2])}<small>${esc(m[1])}</small></button>`}).join("")}<button data-r="hasard" class="alt">Au hasard</button></div>${(()=>{const u=unlocked();return u.length?`<details class="succs"><summary>Succès · ${u.length}/${SUCCES.length}</summary>${SUCCES.map(x=>u.includes(x.id)?`<div class="succ"><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`:`<div class="succ off"><b>???</b></div>`).join("")}</details>`:""})()}</section>`;
-  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>begin(b.dataset.r));return}
+ if(view==="lives"||(!P&&LIVES.length&&view!=="new")){
+  const alive=LIVES.filter(L=>!L.done).length;
+  const ls=JSON.stringify(LIVES.map(L=>[L.nom,!!L.pending,L.done,L.day,L.step]))+new Date(now()).getMinutes();if(ls===lastSig&&!force)return;lastSig=ls;
+  const row=(L,i)=>{const st=L.done?"✝ sa vie est terminée":!L.revealed?"pas encore commencée":L.pending?"⚑ t'appelle !":"vit sa vie";P=L;const hl=L.revealed?headline():"";return `<button data-life="${i}" class="${L.pending&&!L.done?"call":""}${L.done?" dead":""}"><b>${esc(L.nom)}</b><small>${esc(hl)}</small><em>${st}</em></button>`};
+  const cur=P;const rows=LIVES.map(row).join("");P=cur;
+  app.innerHTML=`<section class="full lives"><h2>Mes vies</h2><div class="list">${rows}</div>${alive<5?`<button class="go" id="nv">Commencer une nouvelle vie</button>`:`<p class="soft">Cinq vies à la fois, c'est le maximum.</p>`}${LIVES.some(L=>L.done)?`<button class="alt2" id="clr">Oublier les vies terminées</button>`:""}</section>`;
+  app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});
+  const nv=$("nv");if(nv)nv.onclick=()=>{view="new";P=null;lastSig="";draw(true)};
+  const clr=$("clr");if(clr)clr.onclick=()=>{LIVES=LIVES.filter(L=>!L.done);if(P&&P.done)P=LIVES[0]||null;save();lastSig="";draw(true)};
+  return}
+ if(!P){app.innerHTML=`<section class="full"><h2>Où commence ta vie ?</h2><div class="list">${Object.keys(R).map(k=>{const m=k.match(/^(.*) \((.*)\)$/);return `<button data-r="${esc(k)}">${esc(m[2])}<small>${esc(m[1])}</small></button>`}).join("")}<button data-r="hasard" class="alt">Au hasard</button></div>${LIVES.length?`<button class="alt2" id="back">Retour à mes vies</button>`:""}${(()=>{const u=unlocked();return u.length?`<details class="succs"><summary>Succès · ${u.length}/${SUCCES.length}</summary>${SUCCES.map(x=>u.includes(x.id)?`<div class="succ"><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`:`<div class="succ off"><b>???</b></div>`).join("")}</details>`:""})()}</section>`;
+  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>begin(b.dataset.r));const bk=$("back");if(bk)bk.onclick=()=>{view="lives";P=LIVES[0]||null;lastSig="";draw(true)};return}
  if(!P.revealed){const a=ca();
   app.innerHTML=`<section class="full reveal">${portrait()}<h2>Tu es ${esc(P.nom)}</h2><p class="soft">${a<2?g("Nourrisson","Nourrissonne"):a<14?g("Garçon","Fille"):g("Homme","Femme")} de ${a<1?"quelques mois":a+" an"+(a>1?"s":"")}, an de grâce ${cy()}, à ${esc(place().n)}.</p>${fiche()}<button class="go" id="b">${voy()?"Prendre la route":"Commencer ta vie"}</button></section>`;
   $("b").onclick=()=>{P.revealed=true;P.t0=now();P.stage=rnd(3,5);P.nextAt=awake(now()+rnd(...pace().ev)*1000);save();draw(true);askNotifs();syncNotifs()};return}
@@ -1614,7 +1641,7 @@ function draw(force){
  if(sig===lastSig&&!force){updTimer();return}
  lastSig=sig;
  let body;
- if(P.done){const last=P.log.slice().reverse().find(l=>/^(une vie|fin du voyage|arrivée|à bout)/.test(l.how)||l.k==="dead")||P.log[P.log.length-1],w=waitLeft();const ns=(P.newSucces||[]).map(id=>SUCCES.find(x=>x.id===id)).filter(Boolean);body=`<div class="end"><p>${esc(last.txt)}</p>${ns.map(x=>`<div class="succ"><small>Succès débloqué</small><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`).join("")}${!P.epiDone?`<div class="epi"><p class="soft">Ce que l'on gravera pour toi, pour ceux qui passeront après :</p><input id="ep" class="wi" maxlength="120" placeholder="Ton épitaphe"><button class="go" id="epb">Graver</button></div>`:`<p class="soft">Gravé : « ${esc(P.epiDone)} »</p>`}${w>0?`<p class="soft" id="cd">Une nouvelle vie pourra commencer dans ${fmtWait(w)}.</p>`:`<button class="go" id="again">Vivre une autre vie</button>`}</div>`}
+ if(P.done){const last=P.log.slice().reverse().find(l=>/^(une vie|fin du voyage|arrivée|à bout)/.test(l.how)||l.k==="dead")||P.log[P.log.length-1],w=waitLeft();const ns=(P.newSucces||[]).map(id=>SUCCES.find(x=>x.id===id)).filter(Boolean);body=`<div class="end"><p>${esc(last.txt)}</p>${ns.map(x=>`<div class="succ"><small>Succès débloqué</small><b>${esc(x.n)}</b><span>${esc(x.bio)}</span></div>`).join("")}${!P.epiDone?`<div class="epi"><p class="soft">Ce que l'on gravera pour toi, pour ceux qui passeront après :</p><input id="ep" class="wi" maxlength="120" placeholder="Ton épitaphe"><button class="go" id="epb">Graver</button></div>`:`<p class="soft">Gravé : « ${esc(P.epiDone)} »</p>`}${w>0?`<p class="soft" id="cd">Une nouvelle vie pourra commencer dans ${fmtWait(w)}.</p>`:`<button class="go" id="again">Mes vies</button>`}</div>`}
  else if(P.pending){
   const ev0=buildEvent(P.pending.ref),node=curNode(ev0),ev=asEv(ev0,node),trail=P.pending.trail||[];
   const decider=kid()&&P.tut&&P.tut.alive?tutTxt()+" décidera pour "+(P.sexe==="F"?"elle":"lui"):(ev.fate||small())?"le destin décidera":`${P.nom} agira seul${g("","e")}`;
@@ -1624,10 +1651,14 @@ function draw(force){
   try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
  } else body=`<p class="idle">${isNight()?`La nuit est tombée. Tu dors, ${voy()?"quelque part près de":"chez toi, à"} ${esc(place().n)}…`:!voy()?`${esc(WORK[P.goal?P.goal.k:"r85"])}, à ${esc(place().n)}…`:`${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…`}</p>`;
  if(!P.done&&!P.pending&&P.obj)body+=`<p class="obj">Objectif : ${esc(P.obj.txt)}, avant le ${esc(dateTxt(P.obj.due))}</p>`;
- app.innerHTML=`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small id="hl">${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
+ const others=LIVES.map((L,i)=>[L,i]).filter(([L])=>L!==P&&L.pending&&!L.done);
+ const top=`<div class="topbar"><button id="mv" class="alt2">Mes vies${LIVES.length>1?` (${LIVES.length})`:""}</button>${others.map(([L,i])=>`<button data-life="${i}" class="call">⚑ ${esc(L.nom)} t'appelle</button>`).join("")}</div>`;
+ app.innerHTML=top+`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small id="hl">${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
  app.querySelectorAll(".chs button").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
  const eb=$("epb");if(eb)eb.onclick=()=>{const v=($("ep").value||"").trim().slice(0,120);if(!v)return;P.epiDone=v;try{const h=heritageLoad();const l=h[h.length-1];if(l&&l.nom===P.nom){l.epi=v;flag("pelerin_heritage",JSON.stringify(h))}}catch(e){}save();lastSig="";draw(true)};
- const ag=$("again");if(ag)ag.onclick=()=>{P=null;save();lastSig="";draw(true)};
+ const ag=$("again");if(ag)ag.onclick=()=>{view="lives";lastSig="";draw(true)};
+ const mv=$("mv");if(mv)mv.onclick=()=>{view="lives";lastSig="";draw(true)};
+ app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});
  updTimer();
 }
 function updTimer(){
@@ -1639,11 +1670,11 @@ function updTimer(){
  tn.textContent=`Encore ${txt}, ensuite ${tn.dataset.d}.`;
 }
 const COOL=()=>FAST?30e3:48*3600e3;
-const waitLeft=()=>{const t=+flag("pelerin_last")||0;return Math.max(0,t+COOL()-now())};
+const waitLeft=()=>0;
 const fmtWait=ms=>{const t=Math.ceil(ms/60e3),h=Math.floor(t/60),m=t%60;return h?h+" h "+String(m).padStart(2,"0"):m+" min"};
 function begin(r){
- if(waitLeft()>0)return draw(true);
- flag("pelerin_last",String(now()));
+ if(LIVES.filter(L=>!L.done).length>=5){view="lives";return draw(true)}
+ view=null;
  const reg=r==="hasard"?pick(Object.keys(R)):r;
  P=makePilgrim(reg);P.pending=null;P.revealed=false;P.heritage=heritageLoad();lastSig="";save();draw(true);
 }
@@ -1676,16 +1707,17 @@ function syncNotifs(){
  clearTimeout(syncT);syncT=setTimeout(async()=>{
   try{
    const p=await n.getPending();if(p.notifications.length)await n.cancel({notifications:p.notifications.map(x=>({id:x.id}))});
-   const list=forecast().slice(0,60);
+   const cur=P;let all=[];for(const L of LIVES){if(L.revealed&&!L.done){P=L;all=all.concat(forecast())}}P=cur;
+   const list=all.sort((a,b)=>a.at-b.at).slice(0,60);
    if(list.length)await n.schedule({notifications:list.map((x,i)=>({id:i+1,title:x.title,body:x.body.length>230?x.body.slice(0,227)+"…":x.body,schedule:{at:new Date(x.at),allowWhileIdle:true}}))});
   }catch(e){}
  },300);
 }
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&P&&P.revealed&&!P.done)tick()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&LIVES.some(L=>L.revealed&&!L.done))tick()});
 load();
-if(P&&P.revealed&&!P.done)syncNotifs();
+if(LIVES.some(L=>L.revealed&&!L.done))syncNotifs();
 if(P&&!P.revealed){draw(true)}else{tick()}
-setInterval(()=>{if(P&&P.revealed&&!P.done)tick();else{updTimer();if(P&&P.done){const c=$("cd");if(c){const w=waitLeft();if(w<=0){lastSig="";draw(true)}else c.textContent=`Une nouvelle vie pourra commencer dans ${fmtWait(w)}.`}}}},1000);
+setInterval(()=>{if(LIVES.some(L=>L.revealed&&!L.done))tick();else{updTimer();if(P&&P.done){const c=$("cd");if(c){const w=waitLeft();if(w<=0){lastSig="";draw(true)}else c.textContent=`Une nouvelle vie pourra commencer dans ${fmtWait(w)}.`}}}},1000);
 if(!P||!P.revealed)draw(true);
 }
 </script>

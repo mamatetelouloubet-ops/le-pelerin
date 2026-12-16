@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Le Pèlerin</title>
 <meta name="claude:search" content="Prototype d'application mobile minimaliste : tu vis la vie d'un pèlerin médiéval tiré au hasard, en route vers Compostelle. Le personnage vit seul ; tu ne reçois que des notifications pour les choix importants, sinon il décide sans toi. Écran sobre rouge profond, journal de route, histoire et légendes réelles entre 1100 et 1440.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@ h1,h2{font-family:"Cinzel Decorative",Georgia,serif;color:var(--red)}
 button{font:inherit;font-size:17px;min-height:48px;border-radius:4px;cursor:pointer;color:var(--ink);background:rgba(255,248,230,.55);border:1px solid var(--line);padding:10px 16px;text-align:left}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-main{max-width:560px;margin:0 auto;padding:20px 18px 70px}
+main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) calc(18px + env(safe-area-inset-right,0px)) calc(70px + env(safe-area-inset-bottom,0px)) calc(18px + env(safe-area-inset-left,0px))}
 .full{min-height:88vh;display:flex;flex-direction:column;gap:16px}
 .full>:first-child{margin-top:auto}.full>:last-child{margin-bottom:auto}
 .full h1{font-size:clamp(40px,11vw,58px);text-align:center;text-shadow:0 1px 0 #e8cf8f}
@@ -1593,10 +1593,12 @@ function tick(){
  const cur=P;let changed=false;
  for(const L of LIVES){
   if(!L.revealed||L.done)continue;
+  try{
   P=L;const n0=P.log.length,p0=P.pending&&P.pending.at;
   advance();
   if(P.done&&!P.checked){P.checked=true;checkSucces();saveHeritage()}
   if(P.log.length!==n0||(P.pending&&P.pending.at)!==p0)changed=true;
+  }catch(e){noteErr(e,L)}
  }
  P=cur;
  if(LIVES.length)save();draw();
@@ -1776,7 +1778,14 @@ function journal(){
  const items=out.split(/(?=<li)/);const shown=items.slice(0,4).join(""),rest=items.slice(4).join("");
  return `<div class="orn"><span>Chronique</span></div><ol class="log">${shown}</ol>${rest?`<details class="more"><summary>Toute la chronique</summary><ol class="log">${rest}</ol></details>`:""}`;
 }
-function draw(force){
+function draw(force){try{draw0(force)}catch(e){noteErr(e,P);secours()}}
+let ERR=null;
+function noteErr(e,L){ERR=(L&&L.nom?L.nom+" : ":"")+(e&&e.message||e);try{console.error(e)}catch(x){}}
+function secours(){const app=$("app");if(!app)return;lastSig="";
+ app.innerHTML=`<section class="full lives"><h2>Mes vies</h2><div class="list">${LIVES.map((L,i)=>`<button data-life="${i}"><b>${esc(L.nom||"?")}</b><em>${L.done?"✝ sa vie est terminée":"vit sa vie"}</em></button>`).join("")}</div><button class="go" id="nv">Commencer une nouvelle vie</button><p class="soft" style="font-size:12px">Erreur : ${esc(ERR||"")}</p></section>`;
+ app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});
+ const nv=$("nv");if(nv)nv.onclick=()=>{view="new";P=null;lastSig="";draw(true)}}
+function draw0(force){
  if(!introSeen){app.innerHTML=`<section class="full"><h1>Le Pèlerin</h1>
    <p class="lt">Quelque part au Moyen Âge, une vie commence. Ce sera la tienne : un enfant qui traverse le pays, un pèlerin en route vers Compostelle, un forgeron dans sa forge, un curé dans sa paroisse… Une vie inventée, tirée au hasard, mais fidèle à son pays, à son époque et à ses légendes.</p>
    <p>Tu ne contrôles pas ton personnage : tu es son ange gardien. Il vit, il vieillit, il décide sans toi. Quand il a besoin d'aide, il t'appelle, et tu lui souffles un conseil. Il t'écoutera… si tu as gagné sa confiance.</p>
@@ -1786,7 +1795,7 @@ function draw(force){
  if(view==="lives"||(!P&&LIVES.length&&view!=="new")){
   const alive=LIVES.filter(L=>!L.done).length;
   const ls=JSON.stringify(LIVES.map(L=>[L.nom,!!L.pending,L.done,L.day,L.step]))+new Date(now()).getMinutes();if(ls===lastSig&&!force)return;lastSig=ls;
-  const row=(L,i)=>{const st=L.done?"✝ sa vie est terminée":!L.revealed?"pas encore commencée":L.pending?"⚑ t'appelle !":"vit sa vie";P=L;const hl=L.revealed?headline():"";return `<button data-life="${i}" class="${L.pending&&!L.done?"call":""}${L.done?" dead":""}"><b>${esc(L.nom)}</b><small>${esc(hl)}</small><em>${st}</em></button>`};
+  const row=(L,i)=>{const st=L.done?"✝ sa vie est terminée":!L.revealed?"pas encore commencée":L.pending?"⚑ t'appelle !":"vit sa vie";P=L;let hl="";try{hl=L.revealed?headline():""}catch(e){noteErr(e,L)}return `<button data-life="${i}" class="${L.pending&&!L.done?"call":""}${L.done?" dead":""}"><b>${esc(L.nom)}</b><small>${esc(hl)}</small><em>${st}</em></button>`};
   const cur=P;const rows=LIVES.map(row).join("");P=cur;
   app.innerHTML=`<section class="full lives"><h2>Mes vies</h2><div class="list">${rows}</div>${alive<5?`<button class="go" id="nv">Commencer une nouvelle vie</button>`:`<p class="soft">Cinq vies à la fois, c'est le maximum.</p>`}${LIVES.some(L=>L.done)?`<button class="alt2" id="clr">Oublier les vies terminées</button>`:""}</section>`;
   app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});

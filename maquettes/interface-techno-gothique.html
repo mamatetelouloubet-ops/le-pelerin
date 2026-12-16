@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Pèlerin — interface techno-gothique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Share+Tech+Mono&display=swap">
+<style>
+:root{--cyan:#6fe6ff;--cyan2:#2fb7d6;--amber:#ffb25a;--gold:#c9a24a;--ink:#efe2c4;--soft:#a99878;--blood:#b3261e;--night:#05070a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--night);color:var(--ink);overflow:hidden;font-family:"EB Garamond",Georgia,serif;-webkit-tap-highlight-color:transparent}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 35%,rgba(0,0,0,.55) 72%,#000 100%)}
+.grain{position:fixed;inset:-50%;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}50%{transform:translate(-3%,2%)}100%{transform:translate(2%,-3%)}}
+.hud{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:max(18px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));pointer-events:none}
+.hud>*{pointer-events:auto}
+/* bandeau du haut */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;font:12px/1.2 "Share Tech Mono",monospace;letter-spacing:.14em;color:var(--cyan);text-transform:uppercase;text-shadow:0 0 8px rgba(111,230,255,.55)}
+.top .lieu{display:flex;flex-direction:column;gap:3px}
+.top .lieu b{font:700 15px "Cinzel",serif;letter-spacing:.08em;color:var(--ink);text-shadow:0 0 10px rgba(255,178,90,.35);text-transform:none}
+.cadran{position:relative;width:62px;height:62px;flex:none}
+.cadran svg{position:absolute;inset:0;width:100%;height:100%}
+.cadran span{position:absolute;inset:0;display:grid;place-items:center;font:13px "Share Tech Mono",monospace;color:var(--amber);text-shadow:0 0 8px rgba(255,178,90,.7)}
+.rune-line{height:1px;margin:10px 0 0;background:linear-gradient(90deg,transparent,var(--cyan2) 20%,var(--gold) 50%,var(--cyan2) 80%,transparent);opacity:.7}
+.persona{margin-top:8px;display:flex;justify-content:space-between;font:11px "Share Tech Mono",monospace;letter-spacing:.12em;color:var(--soft);text-transform:uppercase}
+.persona i{display:inline-block;width:42px;height:3px;margin-left:6px;vertical-align:middle;background:rgba(111,230,255,.15);position:relative;overflow:hidden}
+.persona i::after{content:"";position:absolute;inset:0;width:var(--v);background:linear-gradient(90deg,var(--cyan2),var(--cyan));box-shadow:0 0 6px var(--cyan)}
+/* le vitrail */
+.vitrail{position:relative;max-width:520px;width:100%;margin:0 auto;padding:46px 20px 18px;
+ background:linear-gradient(180deg,rgba(20,16,10,.62),rgba(8,10,12,.82));
+ -webkit-backdrop-filter:blur(10px) saturate(1.2);backdrop-filter:blur(10px) saturate(1.2);
+ clip-path:polygon(0 34px,50% 0,100% 34px,100% 100%,0 100%);
+ transform:translateY(0);transition:transform .9s cubic-bezier(.2,.8,.2,1),opacity .9s}
+.vitrail.ferme{transform:translateY(105%);opacity:0;pointer-events:none}
+.vitrail.cache{transform:translateY(calc(100% - 118px))}
+.vitrail::before{content:"";position:absolute;inset:0;pointer-events:none;clip-path:inherit;
+ background:linear-gradient(180deg,rgba(111,230,255,.9),rgba(201,162,74,.6) 40%,rgba(111,230,255,.25));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:1px}
+.scan{position:absolute;left:0;right:0;height:60px;top:-60px;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(111,230,255,.10),transparent);animation:scan 5s linear infinite}
+@keyframes scan{to{top:110%}}
+.sceau{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:64px;height:64px;border:0;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 0 12px rgba(179,38,30,.7))}
+.sceau svg{width:100%;height:100%;transition:transform .5s}
+.sceau:active svg{transform:scale(.92)}
+.sceau.brise{pointer-events:none;animation:brise .7s forwards}
+@keyframes brise{40%{transform:translateX(-50%) scale(1.15);filter:drop-shadow(0 0 26px rgba(255,120,60,1))}100%{transform:translateX(-50%) scale(.2) rotate(40deg);opacity:0}}
+.sceau.fantome svg{opacity:0}.sceau3d{position:fixed;z-index:3;width:110px;height:110px;transform:translate(-50%,-50%);border:0;border-radius:50%;background:radial-gradient(circle,rgba(179,38,30,.25),transparent 65%);cursor:pointer;animation:appel 2.4s ease-in-out infinite}.sceau3d::after{content:'Touche le sceau';position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:12px 'Share Tech Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#6fe6ff;text-shadow:0 0 8px #6fe6ff}.sceau3d:focus-visible{outline:2px solid var(--cyan)}@keyframes appel{50%{box-shadow:0 0 40px rgba(255,120,60,.35)}}
+.indice{text-align:center;font:12px "Share Tech Mono",monospace;letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;margin:24px 0 0;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.contenu{opacity:0;max-height:0;overflow:hidden;transition:opacity .8s .3s,max-height 1s cubic-bezier(.2,.8,.2,1)}
+.ouvert .contenu{opacity:1;max-height:900px}
+.ouvert .sceau.fantome svg{opacity:0}.sceau3d{position:fixed;z-index:3;width:110px;height:110px;transform:translate(-50%,-50%);border:0;border-radius:50%;background:radial-gradient(circle,rgba(179,38,30,.25),transparent 65%);cursor:pointer;animation:appel 2.4s ease-in-out infinite}.sceau3d::after{content:'Touche le sceau';position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:12px 'Share Tech Mono',monospace;letter-spacing:.2em;text-transform:uppercase;color:#6fe6ff;text-shadow:0 0 8px #6fe6ff}.sceau3d:focus-visible{outline:2px solid var(--cyan)}@keyframes appel{50%{box-shadow:0 0 40px rgba(255,120,60,.35)}}
+.indice{display:none}
+.voix{margin:14px 0 4px;text-align:center;font:italic 20px/1.35 "EB Garamond",serif;color:#ffd9a3;text-shadow:0 0 14px rgba(255,178,90,.35)}
+.qui{text-align:center;font:11px "Share Tech Mono",monospace;letter-spacing:.16em;color:var(--soft);text-transform:uppercase;margin-bottom:12px}
+.recit{margin:0;font-size:18px;line-height:1.5;color:var(--ink)}
+.recit::first-letter{float:left;font:700 3.1em/.82 "Cinzel Decorative",serif;color:var(--cyan);text-shadow:0 0 14px rgba(111,230,255,.8);margin:.06em .12em 0 0;padding:.06em .1em;border:1px solid rgba(111,230,255,.45);background:radial-gradient(circle,rgba(111,230,255,.12),transparent 70%)}
+.choix{display:grid;gap:9px;margin-top:16px}
+.choix button{position:relative;font:500 17px "EB Garamond",serif;color:var(--ink);text-align:left;min-height:50px;padding:12px 14px 12px 44px;cursor:pointer;
+ background:linear-gradient(90deg,rgba(201,162,74,.14),rgba(20,16,10,.4));border:1px solid rgba(201,162,74,.45);
+ clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);transition:background .3s,border-color .3s,box-shadow .3s}
+.choix button::before{content:attr(data-n);position:absolute;left:12px;top:50%;transform:translateY(-50%);font:13px "Share Tech Mono",monospace;color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
+.choix button:hover,.choix button:focus-visible{outline:none;border-color:var(--cyan);background:linear-gradient(90deg,rgba(111,230,255,.16),rgba(20,16,10,.45));box-shadow:inset 0 0 18px rgba(111,230,255,.18)}
+.choix button.pris{border-color:var(--amber);background:linear-gradient(90deg,rgba(255,178,90,.25),rgba(20,16,10,.45))}
+.choix button[disabled]:not(.pris){opacity:.3}
+.issue{margin:14px 0 0;font-style:italic;color:#ffd9a3;min-height:1.4em;text-align:center}
+.minuteur{height:2px;margin-top:14px;background:rgba(111,230,255,.12);overflow:hidden}
+.minuteur i{display:block;height:100%;width:72%;background:linear-gradient(90deg,var(--blood),var(--amber));box-shadow:0 0 8px var(--amber);animation:temps 60s linear forwards}
+@keyframes temps{to{width:0}}
+.note{position:fixed;top:50%;right:10px;transform:translateY(-50%);writing-mode:vertical-rl;font:10px "Share Tech Mono",monospace;letter-spacing:.3em;color:rgba(111,230,255,.35);text-transform:uppercase;pointer-events:none}
+.chargement{position:fixed;inset:0;display:grid;place-items:center;background:#000;font:12px "Share Tech Mono",monospace;letter-spacing:.3em;color:var(--cyan);transition:opacity 1.2s;z-index:5;pointer-events:none}
+@media (max-width:560px){.note{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vignette"></div><div class="grain"></div>
+<div class="note">Codex peregrini · MCCCXXX</div>
+<div class="chargement" id="chargement">Allumage du reliquaire…</div>
+
+<button id="sceau3d" class="sceau3d" hidden aria-label="Briser le sceau et lire"></button>
+<div class="hud">
+ <header>
+  <div class="top">
+   <div class="lieu"><span>Gascogne · Avent</span><b>Auch</b><span>16 · XII · 1330</span></div>
+   <div class="cadran" aria-label="Heure"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="28" fill="none" stroke="rgba(111,230,255,.35)" stroke-width="1"/><circle cx="31" cy="31" r="28" fill="none" stroke="#6fe6ff" stroke-width="2" stroke-dasharray="40 136" stroke-linecap="round" id="aiguille" transform="rotate(-90 31 31)"/><g stroke="rgba(201,162,74,.8)" stroke-width="1"><line x1="31" y1="1" x2="31" y2="6"/><line x1="61" y1="31" x2="56" y2="31"/><line x1="31" y1="61" x2="31" y2="56"/><line x1="1" y1="31" x2="6" y2="31"/></g></svg><span id="heure">05:12</span></div>
+  </div>
+  <div class="rune-line"></div>
+  <div class="persona"><span>Bernat · 34 ans</span><span>Foi<i style="--v:62%"></i></span><span>Santé<i style="--v:48%"></i></span></div>
+ </header>
+
+ <section class="vitrail cache" id="vitrail" aria-live="polite">
+  <div class="scan"></div>
+  <button class="sceau" id="sceau" aria-label="Briser le sceau et lire">
+   <svg viewBox="0 0 76 76" aria-hidden="true"><path d="M38 4c8 0 10 5 17 7s12 7 13 14 6 10 4 17-6 9-8 15-8 11-16 13-12 3-18 1-11-6-15-11-9-9-9-16 1-11 3-16 6-11 12-15 9-9 17-9z" fill="#8e1a14"/><circle cx="38" cy="38" r="22" fill="#b3261e" stroke="#5e0e0a" stroke-width="2"/><path d="M38 22v32M27 33h22" stroke="#ffb25a" stroke-width="2.2" stroke-linecap="round" opacity=".9"/><circle cx="38" cy="38" r="17" fill="none" stroke="#ffb25a" stroke-width=".8" stroke-dasharray="2 3" opacity=".7"/></svg>
+  </button>
+  <p class="indice">Touche le sceau pour lire</p>
+  <div class="contenu">
+   <p class="voix">« Quelqu'un nous suit depuis Muret. Quand je m'arrête, ses pas s'arrêtent aussi. »</p>
+   <p class="qui">Bernat · pèlerin de Toulouse</p>
+   <p class="recit">Cette nuit, quelqu'un a gravé une croix à l'envers sur la porte de la grange où tu dors. Le fermier jure que ce n'est pas lui. Dehors, la neige ne porte aucune trace.</p>
+   <div class="choix" id="choix">
+    <button data-n="I" data-r="Tu pars sans bruit. Derrière toi, une lanterne s'allume dans la grange vide.">Partir avant l'aube, sans bruit</button>
+    <button data-n="II" data-r="Tu attends. Vers matines, quelque chose gratte la porte… puis plus rien.">Attendre dans le noir, le bâton à la main</button>
+    <button data-n="III" data-r="Tu effaces la croix avec de la cendre. Le fermier ne te regarde plus dans les yeux.">Effacer la croix et prier</button>
+   </div>
+   <p class="issue" id="issue"></p>
+   <div class="minuteur"><i></i></div>
+  </div>
+ </section>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+
+const vit2 = document.getElementById('vitrail'), sceau = document.getElementById('sceau');
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.getElementById('gl');
+const R = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .9;
+const S = new THREE.Scene();
+S.background = new THREE.Color(0x030405);
+S.fog = new THREE.FogExp2(0x05070a, 0.085);
+const pm = new THREE.PMREMGenerator(R);
+S.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+S.environmentIntensity = 0.3;
+const C = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+C.position.set(0, 0.35, 7.2);
+
+/* ---------- lumières : une flamme chaude qui vacille, un reflet froid ---------- */
+S.add(new THREE.AmbientLight(0x101820, 0.6));
+const flamme = new THREE.PointLight(0xff9a4a, 22, 14, 1.6); flamme.position.set(-1.6, 0.4, 2.4); S.add(flamme);
+const froid = new THREE.PointLight(0x5fdcff, 10, 12, 1.8); froid.position.set(2.2, 1.6, 1.2); S.add(froid);
+const contre = new THREE.DirectionalLight(0x6fe6ff, 0.9); contre.position.set(0, 3, -4); S.add(contre);
+
+/* ---------- matières ---------- */
+const laiton = new THREE.MeshStandardMaterial({color:0x8a6a32, metalness:1, roughness:.38});
+const fer = new THREE.MeshStandardMaterial({color:0x1c1d20, metalness:.9, roughness:.55});
+const rune = new THREE.MeshBasicMaterial({color:0x6fe6ff, toneMapped:false});
+const runeAmbre = new THREE.MeshBasicMaterial({color:0xffb25a, toneMapped:false});
+
+/* ---------- le reliquaire-astrolabe (procédural, remplacé par le modèle Tripo s'il est là) ---------- */
+const coeur = new THREE.Group(); S.add(coeur);
+const anneaux = [];
+[[1.55,.05,laiton],[1.28,.04,fer],[1.02,.035,laiton]].forEach(([r,t,m],i)=>{
+ const g = new THREE.Group();
+ g.add(new THREE.Mesh(new THREE.TorusGeometry(r,t,24,160), m));
+ // gravures lumineuses : tirets sur l'anneau
+ const n = 36 + i*12;
+ for(let k=0;k<n;k++){ if(k%3===0) continue;
+  const a = k/n*Math.PI*2, d = new THREE.Mesh(new THREE.BoxGeometry(.012,.07,.012), i===1?runeAmbre:rune);
+  d.position.set(Math.cos(a)*r, Math.sin(a)*r, t*.9); d.rotation.z = a; g.add(d); }
+ g.rotation.x = [0.4,1.2,-.5][i]; g.rotation.y = [0.2,-.6,.9][i];
+ coeur.add(g); anneaux.push(g);
+});
+const cristal = new THREE.Mesh(new THREE.IcosahedronGeometry(.5,1), new THREE.MeshPhysicalMaterial({color:0x9fe9ff, metalness:0, roughness:.05, transmission:.9, thickness:.8, ior:1.5, emissive:0x0b4a5c, emissiveIntensity:.6, flatShading:true}));
+coeur.add(cristal);
+const ame = new THREE.Mesh(new THREE.SphereGeometry(.16,24,24), new THREE.MeshBasicMaterial({color:0x8ff0ff, toneMapped:false}));
+coeur.add(ame);
+coeur.position.set(0, 1.05, 0);
+
+/* ---------- l'arche gothique au premier plan (profondeur) ---------- */
+function arche(){
+ const w=2.6,h=4.6,s=new THREE.Shape();
+ s.moveTo(-w,-h); s.lineTo(-w,.6); s.quadraticCurveTo(-w,h*.85,0,h); s.quadraticCurveTo(w,h*.85,w,.6); s.lineTo(w,-h); s.lineTo(w+.35,-h); s.lineTo(w+.35,.6); s.quadraticCurveTo(w+.35,h*.95,0,h+.55); s.quadraticCurveTo(-w-.35,h*.95,-w-.35,.6); s.lineTo(-w-.35,-h); s.closePath();
+ const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.35,bevelEnabled:true,bevelSize:.04,bevelThickness:.05,bevelSegments:2,curveSegments:40}), fer);
+ const pts=[]; for(let i=0;i<=80;i++){const t=i/80; // filet lumineux le long de l'arc
+  let x,y; if(t<.5){const u=t*2; x=(1-u)*(1-u)*(-w-.17)+2*(1-u)*u*(-w-.17)+u*u*0; y=(1-u)*(1-u)*.6+2*(1-u)*u*(h*.9)+u*u*(h+.27);} else {const u=(t-.5)*2; x=(1-u)*(1-u)*0+2*(1-u)*u*(w+.17)+u*u*(w+.17); y=(1-u)*(1-u)*(h+.27)+2*(1-u)*u*(h*.9)+u*u*.6;}
+  pts.push(new THREE.Vector3(x,y,.42)); }
+ pts.unshift(new THREE.Vector3(-w-.17,-h,.42)); pts.push(new THREE.Vector3(w+.17,-h,.42));
+ const fil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),300,.012,6,false), rune);
+ const g = new THREE.Group(); g.add(m, fil); return g;
+}
+const porte = arche(); porte.position.set(0, -.6, 2.2); porte.scale.setScalar(.82); S.add(porte);
+const porte2 = arche(); porte2.position.set(0, -.4, -3.5); porte2.scale.setScalar(1.25); S.add(porte2);
+
+/* ---------- piliers et dalles qui s'enfoncent dans le brouillard ---------- */
+const sol = new THREE.Mesh(new THREE.PlaneGeometry(40,40), new THREE.MeshStandardMaterial({color:0x0c0d0f, metalness:.6, roughness:.35}));
+sol.rotation.x = -Math.PI/2; sol.position.y = -2.2; S.add(sol);
+for(let i=0;i<6;i++){ for(const sgn of [-1,1]){
+ const p = new THREE.Mesh(new THREE.CylinderGeometry(.22,.26,7,10), fer); p.position.set(sgn*(3.2+i*.15), 1.2, -1-i*2.6); S.add(p);
+ const l = new THREE.Mesh(new THREE.BoxGeometry(.02,5.5,.02), i%2?runeAmbre:rune); l.position.set(sgn*(3.2+i*.15)-sgn*.24, 1.2, -1-i*2.6+.1); S.add(l); }}
+const anneauSol = new THREE.Mesh(new THREE.RingGeometry(1.9,1.93,128), rune); anneauSol.rotation.x=-Math.PI/2; anneauSol.position.y=-2.18; S.add(anneauSol);
+
+/* ---------- poussière et braises ---------- */
+const N=700, pos=new Float32Array(N*3), vit=new Float32Array(N);
+for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*12; pos[i*3+1]=Math.random()*7-2.2; pos[i*3+2]=(Math.random()-.5)*10; vit[i]=.05+Math.random()*.2;}
+const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos,3));
+const braises = new THREE.Points(pg, new THREE.PointsMaterial({color:0xffc27a, size:.035, transparent:true, opacity:.75, depthWrite:false, blending:THREE.AdditiveBlending}));
+S.add(braises);
+
+/* ---------- post-traitement : halo des runes ---------- */
+const comp = new EffectComposer(R);
+comp.addPass(new RenderPass(S, C));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1,1), .75, .45, .45); comp.addPass(bloom);
+comp.addPass(new OutputPass());
+
+/* ---------- modèles Tripo : remplacent les pièces procédurales quand ils sont là ---------- */
+const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+function placer(o, taille){ const b=new THREE.Box3().setFromObject(o), sz=b.getSize(new THREE.Vector3()), c=b.getCenter(new THREE.Vector3()); o.position.sub(c); const k=taille/Math.max(sz.x,sz.y,sz.z); const g=new THREE.Group(); g.add(o); g.scale.setScalar(k); return g; }
+const BLOBS={astrolabe:'/_blob/fa85b4a2c40252ed18a862ae707ab5c0',lanterne:'/_blob/acc204501ebdf9cac3d52ab2eceac6e5',sceau:'/_blob/87f8697e032057748d93213c2c33c763',arche:'/_blob/182c749ef29cc066260059d4a3797a67'};
+function charger(nom){ const essai=u=>new Promise(ok=>L.load(u, g=>ok(g.scene), undefined, ()=>ok(null)));
+ return essai(BLOBS[nom]).then(o=>o||essai('modeles/'+nom+'.glb')); }
+let sceau3d=null, sceauVole=0;
+charger('astrolabe').then(o=>{ if(!o) return; cristal.visible=false; ame.visible=false;
+ anneaux.forEach((a,i)=>{ a.scale.setScalar(1.25+i*.08); a.children[0].visible=false; });
+ const m=placer(o,2.5); coeur.add(m); coeur.userData.modele=m; });
+charger('arche').then(o=>{ if(!o) return; porte.visible=false; porte2.visible=false;
+ const a=placer(o,5.2); a.position.set(0,.9,-1.6); S.add(a);
+ const b=placer(o.clone(true),9.5); b.position.set(0,2.2,-6.5); S.add(b); });
+charger('lanterne').then(o=>{ if(!o) return; const m=placer(o,1.1); m.position.set(.72,-1.5,2.6); m.rotation.y=-.5; S.add(m); coeur.userData.lanterne=m;
+ const lueur=new THREE.PointLight(0x7fe8ff,6,3,2); lueur.position.set(.72,-1.45,2.7); S.add(lueur); coeur.userData.lueur=lueur; });
+charger('sceau').then(o=>{ if(!o) return; sceau3d=placer(o,.8); sceau3d.position.set(-.2,-.7,3.6); S.add(sceau3d);
+ document.getElementById('sceau').classList.add('fantome'); if(!vit2.classList.contains('ouvert')){ vit2.classList.add('ferme'); document.getElementById('sceau3d').hidden=false; } });
+
+/* ---------- parallaxe : doigt, souris, inclinaison du téléphone ---------- */
+const vise = {x:0,y:0}, lisse = {x:0,y:0};
+addEventListener('pointermove', e=>{ vise.x = e.clientX/innerWidth*2-1; vise.y = e.clientY/innerHeight*2-1; });
+addEventListener('deviceorientation', e=>{ if(e.gamma==null) return; vise.x = Math.max(-1,Math.min(1,e.gamma/25)); vise.y = Math.max(-1,Math.min(1,(e.beta-45)/25)); });
+
+function taille(){ const w=innerWidth,h=innerHeight; R.setSize(w,h,false); comp.setSize(w,h); bloom.setSize(w,h); C.aspect=w/h; C.fov = w<h ? 52 : 40; C.updateProjectionMatrix(); coeur.userData.y0 = w<h ? 1.25 : 1.05; coeur.position.y = coeur.userData.y0; coeur.scale.setScalar(w<h ? .82 : 1); }
+addEventListener('resize', taille); taille();
+
+let pulse = 0, actif = true, t0 = performance.now(), dernier = 0;
+document.addEventListener('visibilitychange', ()=>{ actif = !document.hidden; if(actif) requestAnimationFrame(boucle); });
+function boucle(now){
+ if(!actif) return;
+ requestAnimationFrame(boucle);
+ if(now - dernier < 1000/45) return; dernier = now;
+ const t = (now - t0)/1000, v = calme ? 0 : 1;
+ lisse.x += (vise.x - lisse.x)*.05; lisse.y += (vise.y - lisse.y)*.05;
+ C.position.x = lisse.x*.55; C.position.y = .35 - lisse.y*.3; C.lookAt(0, .6, 0);
+ anneaux.forEach((a,i)=>{ a.rotation.z += v*(.003+i*.002)*(1+pulse*6)*(i%2?-1:1); a.rotation.x += v*.0007*(i+1); });
+ if(coeur.userData.modele) coeur.userData.modele.rotation.y += v*.004*(1+pulse*4);
+ cristal.rotation.y += v*.006; cristal.rotation.x += v*.003;
+ const haut = vit2.classList.contains('ouvert') ? (innerWidth<innerHeight?2.35:1.6) : coeur.userData.y0;
+ coeur.position.y += (haut + Math.sin(t*.8)*.05*v - coeur.position.y)*.04;
+ ame.scale.setScalar(1 + Math.sin(t*2.2)*.12 + pulse*1.5);
+ flamme.intensity = 20 + Math.sin(t*9)*2.5*v + Math.sin(t*23)*1.5*v + (Math.random()-.5)*3*v + pulse*30;
+ froid.intensity = 9 + Math.sin(t*.7)*2;
+ bloom.strength = .72 + pulse*.9;
+ pulse *= .94;
+ const p = pg.attributes.position.array;
+ for(let i=0;i<N;i++){ p[i*3+1] += vit[i]*.01*v; p[i*3] += Math.sin(t+i)*.0008*v; if(p[i*3+1]>4.8) p[i*3+1]=-2.2; }
+ pg.attributes.position.needsUpdate = true;
+ anneauSol.material.opacity = .6 + Math.sin(t*1.5)*.3;
+ if(coeur.userData.lueur) coeur.userData.lueur.intensity = 5 + Math.sin(t*3.1)*1.5*v + Math.sin(t*11)*.8*v;
+ if(sceau3d){
+  if(!sceauVole){ sceau3d.rotation.y = Math.sin(t*.9)*.35*v; sceau3d.position.y = -.7 + Math.sin(t*1.3)*.04*v;
+   const p=sceau3d.position.clone().project(C), b=document.getElementById('sceau3d');
+   b.style.left=((p.x+1)/2*innerWidth)+'px'; b.style.top=((1-p.y)/2*innerHeight)+'px'; }
+  else { sceauVole+=1; sceau3d.rotation.y+=.35; sceau3d.rotation.x+=.12; sceau3d.position.z+=.09; sceau3d.position.y+=.03; sceau3d.scale.multiplyScalar(.965);
+   if(sceauVole>70){ S.remove(sceau3d); sceau3d=null; } }
+ }
+ comp.render();
+}
+requestAnimationFrame(boucle);
+setTimeout(()=>{ const c=document.getElementById('chargement'); c.style.opacity=0; setTimeout(()=>c.remove(),1300); document.getElementById('vitrail').classList.remove('cache'); }, 900);
+
+/* ---------- heure réelle ---------- */
+function heure(){ const d=new Date(), h=d.getHours(), m=d.getMinutes(); document.getElementById('heure').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); const a=document.getElementById('aiguille'); a.setAttribute('stroke-dasharray', (176*(h*60+m)/1440).toFixed(1)+' 176'); }
+heure(); setInterval(heure, 30000);
+
+/* ---------- interactions : briser le sceau, choisir ---------- */
+function ouvrir(){ sceau.classList.add('brise'); vit2.classList.remove('ferme','cache'); vit2.classList.add('ouvert'); pulse = 1; if(sceau3d) sceauVole = 1; document.getElementById('sceau3d').hidden = true; if(navigator.vibrate) navigator.vibrate(30); }
+sceau.addEventListener('click', ouvrir); document.getElementById('sceau3d').addEventListener('click', ouvrir);
+document.querySelectorAll('#choix button').forEach(b=>b.addEventListener('click', ()=>{
+ document.querySelectorAll('#choix button').forEach(x=>x.disabled=true); b.classList.add('pris'); pulse = 1.4;
+ const iss = document.getElementById('issue'), txt = b.dataset.r; iss.textContent='';
+ let k=0; const tape=setInterval(()=>{ iss.textContent = txt.slice(0, ++k); if(k>=txt.length) clearInterval(tape); }, calme?0:28);
+}));
+</script>
+</body>
+</html>

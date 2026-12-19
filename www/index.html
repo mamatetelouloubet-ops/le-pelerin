@@ -1851,7 +1851,7 @@ function draw0(force){
  updTimer();
 }
 /* ---------- La carte des vies (page annexe, module carte.js) ---------- */
-const MODELES={pion:["modeles/pion.glb"],eglise:["modeles/eglise.glb"]};
+const MODELES={pion:["modeles/pion.glb","/_blob/c2345393fd77a9485e74985b26def7b7"],eglise:["modeles/eglise.glb","/_blob/a27028bd3a70211882541da3847de9c8"]};
 function ouvrirCarte(){
  const cur=P,api={modeles:MODELES,
   vies(){const out=[];LIVES.forEach((L,i)=>{if(!L.revealed)return;P=L;let titre="",der="";try{titre=headline()}catch(e){}

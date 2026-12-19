@@ -33,3 +33,8 @@
   - Même nombre d'étapes : les vies en cours ne sont pas cassées.
 - Événements ajoutés pour les nouvelles étapes (saint Bertrand né à L'Isle-Jourdain, monnaie de Morlaàs, Jaca ancienne capitale aragonaise, jonction des chemins à Puente la Reina, saint Léonard patron des prisonniers, Templiers et ordre du Christ à Tomar — date prudente : 1366).
 - Vérification : simulation sans texte cassé ni écart de notifications.
+
+## 19 décembre — relecture complète des événements (427) et des repères (23)
+- Dates resserrées : Catherine de Sienne (1368), Castruccio (1316), Louis IX prisonnier (1250), Philippe de Souabe (mort en 1208), Thomas d'Aquin à Cologne (1248-1252), guide des pèlerins (vers 1140), dicton de la Saint-Swithun (attesté en 1315), coq de Barcelos (croix du XIVᵉ s.), coq et poule de Santo Domingo (vers 1350), légende de Senius (XIVᵉ s.), université de Coimbra (1308-1338).
+- Faits rectifiés : Sainte-Chapelle consacrée par le légat, linteaux du Portique de la Gloire (1188), Cantigas en galicien, Limoges 1370 (« on dit »), Tournai 1340, fuite de Mathilde à califourchon, Graoully promené aux Rogations, Trebeta (clercs, l'inscription est de 1684), rocher de Roland à Roncevaux (la brèche est à Gavarnie).
+- Anachronismes retirés : « le Navigateur » (surnom du XIXᵉ s.), fontaine des Larmes (Camões), miracle des roses d'Isabelle, apparition d'Ourique, cape noire des étudiants, « tripiers » de Porto, « Rome du Portugal », Gargouille de Rouen, loup du diable à Aix (remplacé par les bains de Charlemagne, d'après Éginhard), Inès transportée à Alcobaça en 1361.

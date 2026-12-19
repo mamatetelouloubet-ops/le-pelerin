@@ -45,3 +45,10 @@
 - Une figurine Tripo par vie (cyan : la vie en cours, orange qui pulse : elle t'appelle, or : les autres, couchée et grise : vie terminée) ; église romane Tripo à Compostelle.
 - Glisser pour se déplacer, pincer pour zoomer, toucher une figurine ou un nom en bas : fiche avec l'âge, le lieu, la date, le dernier événement et « Ouvrir sa vie ».
 - Module séparé www/carte.js, chargé seulement à l'ouverture de la carte.
+
+## 19 décembre — les jours annoncés passent vraiment
+- Bug : un choix comme « Rester trois jours » (couvent), « S'enfermer et prier » (épidémie, 5 jours) ou « Te reposer trois jours » ne faisait avancer le calendrier que de 15 % de la durée : on pouvait prier trois jours au jour 6 et se retrouver au jour 7.
+- Correction : nouvelle fonction passerJours(n). Le calendrier (jour, date, âge, fêtes) avance de n jours d'un coup ; la marche n'avance pas pendant la halte. Les heures de sommeil et les délais de réponse restent en temps réel.
+- Les longues haltes (prison 90 jours, armée 30 jours, hospitalité 120 jours) passent aussi d'un coup au lieu de bloquer le voyage pendant des semaines réelles.
+- Durées ajoutées aux choix qui en annonçaient une sans la compter : cheval contre une semaine (7), corvée (3), se cacher quelques jours (3), soldats qui repartent trois jours plus tard (3), fuir dans les bois (3), se louer quelques jours (3), shabbat (1), se cacher dans les bois pendant la guerre (2).
+- Test automatique ajouté dans outils/simulation.js (testTroisJours).

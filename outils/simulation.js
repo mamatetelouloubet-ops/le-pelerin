@@ -22,6 +22,10 @@ for(let k=0;k<${N};k++){LIVES=[];P=null;begin("hasard");P.revealed=true;P.t0=now
   if(!auto&&!P.pending&&!asleep()&&new Date(T).getHours()===23)sleepNow(now(),false);}
  if(auto){const a=FC.slice(0,Math.min(FC.length,RP.length));if(JSON.stringify(a)!==JSON.stringify(RP.slice(0,a.length)))R2.ecartsNotifications++}
  R2.jours+=(T-t0)/864e5;const f=P.log[P.log.length-1].how.slice(0,24);R2.fins[f]=(R2.fins[f]||0)+1;T+=3*864e5;}
+{LIVES=[];P=null;begin("hasard");P.revealed=true;P.mode="voy";P.dest=9;P.t0=now();P.awakeSince=now();P.stage=5;P.nextAt=now()+999*864e5;
+ const T0=T;T=T0+5.5*864e5;syncTime(T);const d0=P.day,s0=P.step,dt0=headline().match(/ (\\d+) (\\S+) (\\d+)/)[0];passerJours(3);syncTime(T);const dt1=headline().match(/ (\\d+) (\\S+) (\\d+)/)[0];
+ R2.testTroisJours=(P.day===d0+3&&P.step===s0&&dt0!==dt1)?"ok (jour "+d0+" →"+" jour "+P.day+","+dt0+" →"+dt1+", même étape)":"ÉCHEC jour "+d0+"→"+P.day+" étape "+s0+"→"+P.step;
+ if(!R2.testTroisJours.startsWith("ok"))R2.textesCasses++;T=T0;}
 R2.choixParJour=(R2.choix/R2.jours).toFixed(1);R2.joursParVie=(R2.jours/R2.vies).toFixed(1);
 console.log(JSON.stringify(R2,null,1));exemples.forEach(e=>console.log("TEXTE CASSÉ :",e));
 process.exit(R2.textesCasses||R2.ecartsNotifications?1:0);`;

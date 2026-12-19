@@ -614,7 +614,7 @@ const KIND={
  execution:{c:"Exécution",ch:[["Rester dans la foule",{f:-5,r:+5},"La fumée, les prières, puis le silence."],["Prier pour le condamné",{f:+10},"Quelques-uns, autour, prient avec lui."],["Partir avant la fin",{},"On entend la foule hurler derrière soi."]],auto:{prudent:2,pieux:1,audacieux:0,rusé:2}},
  persecution:{c:"Persécution",ch:[["Protéger quelqu'un en danger",{f:+10,r:"±"},"Un geste de courage, qui peut coûter cher."],["Ne pas s'en mêler",{f:-5},"On baisse la tête, comme tout le monde."],["Partir au plus vite",{s:-5},"Mieux vaut ne pas rester ici."]],auto:{prudent:2,pieux:0,audacieux:0,rusé:2}},
  arrestation:{c:"Arrestation",ch:[["Aider un Templier à fuir",{f:+5,r:"±"},"Un vieux chevalier en manteau blanc se cache dans ton ombre…"],["Écouter les rumeurs",{r:+5},"On parle d'idoles, de crachats sur la croix… qui croire ?"],["Ne rien voir",{},"Les gens du roi passent."]],auto:{prudent:2,pieux:0,audacieux:0,rusé:1}},
- guerre:{c:"Guerre",ch:[["Payer les soldats pour passer",{b:-10},"Ils prennent l'argent en riant."],["Se cacher dans les bois",{s:-10},"Des nuits sans feu, à écouter les chevaux passer."],["Suivre l'armée comme valet",{b:+10,s:-10,f:-5},"Du pain chaque jour, mais quelles scènes…"]],auto:{prudent:1,pieux:1,audacieux:2,rusé:0}},
+ guerre:{c:"Guerre",ch:[["Payer les soldats pour passer",{b:-10},"Ils prennent l'argent en riant."],["Se cacher dans les bois",{s:-10},"Des nuits sans feu, à écouter les chevaux passer.",{day:2}],["Suivre l'armée comme valet",{b:+10,s:-10,f:-5},"Du pain chaque jour, mais quelles scènes…"]],auto:{prudent:1,pieux:1,audacieux:2,rusé:0}},
  occupation:{c:"Occupation",ch:[["Faire profil bas",{},"On passe sous les bannières étrangères sans lever les yeux."],["Écouter les mécontents",{r:+5},"Dans les tavernes, on maudit les occupants à voix basse."],["Vendre ses services aux maîtres du moment",{b:+8,r:-5},"L'argent n'a pas de camp."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}},
  politique:{c:"Nouvelles",ch:[["Écouter les nouvelles sur la place",{r:+5},"Tu sauras raconter tout ça aux prochaines étapes."],["Reprendre la route",{},"Les affaires des grands ne nourrissent pas les pèlerins."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
  impot:{c:"Impôt",ch:[["Payer",{b:-6},"Le collecteur coche son nom."],["Montrer sa coquille de pèlerin",{f:+5},"Les pèlerins sont exemptés… cette fois."],["Se cacher du collecteur",{r:"±"},"Le collecteur fouille l'auberge…"]],auto:{prudent:0,pieux:1,audacieux:2,rusé:2}},
@@ -661,7 +661,8 @@ let P,timer,cur;
 const g=(m,f)=>P.sexe==="H"?m:f;
 /* le temps du jeu suit l'heure réelle : un jour vécu = un jour réel */
 const DAY=()=>(typeof FAST!=="undefined"&&FAST)?60e3:864e5;
-const cy=()=>P.t0?P.year+(new Date(now()).getFullYear()-new Date(P.t0).getFullYear()):P.year;
+const GT=t=>t+((P&&P.skip)||0);   /* temps du jeu : le temps réel + les jours passés d'un coup par les choix (« rester trois jours »…) */
+const cy=()=>P.t0?P.year+(new Date(GT(now())).getFullYear()-new Date(P.t0).getFullYear()):P.year;
 const ca=()=>P.an+Math.floor((P.day-1)/365);             /* âge en cours */
 const stage=a=>a<7?"petit":a<14?"enfant":a<21?"jeune":a<46?"adulte":a<61?"mur":"vieux";
 const TUTROLE={mère:"F",père:"H",tante:"F",oncle:"H","grand-mère":"F",maître:"H",moine:"H"};
@@ -745,7 +746,7 @@ const TE=[
  {tag:"Cheveux roux",need:()=>P.chev==="roux"&&ca()<55,t:"La couleur du diable",d:()=>`À ${place().n}, une vieille femme crache à tes pieds : « Les roux ont l'âme marquée par le Malin ! » Des villageois se rassemblent autour de toi.`,
   ch:[["Rabattre ta capuche et presser le pas",{r:-5},"On te laisse partir, mais personne ne voudra t'héberger ce soir."],["Faire un grand signe de croix devant tous",{f:+5,r:+5},"Le geste calme la foule. Le curé t'invite même à dîner."],["Te moquer de la vieille",{r:-15,s:-10},"Un caillou part de la foule. Puis un autre."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:1}},
  {tag:"Peau noire",need:()=>P.peau==="noire"&&!small(),t:"Le seigneur curieux",d:()=>`Le seigneur de ${place().n} n'a jamais vu quelqu'un à la peau noire. Il veut te garder à sa cour tout l'hiver, comme une merveille à montrer à ses invités.`,
-  ch:[["Accepter l'hospitalité",{b:+15,s:+15,r:+5},"Tu as chaud, tu manges bien, mais on t'exhibe à chaque banquet. Le voyage prend des mois de retard.",{day:120}],["Refuser poliment et repartir",{r:-5},"Le seigneur est vexé, mais te laisse partir."],["Négocier un cheval contre une semaine de séjour",{b:+5,s:+10},"Marché conclu. Le cheval te fera gagner des jours."]],auto:{prudent:0,pieux:1,audacieux:1,rusé:2}},
+  ch:[["Accepter l'hospitalité",{b:+15,s:+15,r:+5},"Tu as chaud, tu manges bien, mais on t'exhibe à chaque banquet. Le voyage prend des mois de retard.",{day:120}],["Refuser poliment et repartir",{r:-5},"Le seigneur est vexé, mais te laisse partir."],["Négocier un cheval contre une semaine de séjour",{b:+5,s:+10},"Marché conclu. Le cheval te fera gagner des jours.",{day:7}]],auto:{prudent:0,pieux:1,audacieux:1,rusé:2}},
  {tag:"Peau noire",need:()=>P.peau==="noire",t:"Les enfants du village",d:()=>`Toute une bande d'enfants te suit depuis ${place().n} en touchant tes mains pour voir si la couleur s'en va.`,
   ch:[["Rire et jouer avec eux",{r:+10},"Les mères, rassurées, t'offrent du pain."],["Les chasser",{r:-5},"Ils partent en criant. Les parents te regardent de travers."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}},
  {tag:"Peau mate",need:()=>P.peau==="mate"&&!kid()&&!/es|it/.test(place().l),t:"Pris pour un Sarrasin",d:()=>`À ${place().n}, des soldats t'arrêtent : avec ta peau sombre, tu dois être un espion sarrasin.`,
@@ -753,7 +754,7 @@ const TE=[
  {tag:"Religion juive",need:()=>P.rel==="juif"&&cy()>=1269&&/fr|oc/.test(place().l)&&!small(),t:"La rouelle",d:()=>`À l'entrée de ${place().n}, un sergent exige que tu portes la rouelle, ce rond d'étoffe jaune que le roi impose aux juifs du royaume depuis 1269.`,
   ch:[["La coudre sur ton manteau",{r:-10},"On te laisse entrer. Les regards pèsent toute la journée."],["Refuser et contourner la ville",{s:-10},"Une longue marche dans les marais."],["La cacher sous ta cape",{r:"±"},"Personne ne remarque rien… peut-être."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:2}},
  {tag:"Religion juive",need:()=>P.rel==="juif",t:"La communauté",d:()=>`Dans la rue des Juifs de ${place().n}, une famille te reconnaît comme un des siens et t'invite pour le shabbat.`,
-  ch:[["Accepter et rester un jour",{s:+15,f:+10,b:+5},"Un repas de fête, des nouvelles du pays, une lettre de recommandation pour la suite."],["Décliner pour ne pas perdre de temps",{},"Tu repars le soir même."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
+  ch:[["Accepter et rester un jour",{s:+15,f:+10,b:+5},"Un repas de fête, des nouvelles du pays, une lettre de recommandation pour la suite.",{day:1}],["Décliner pour ne pas perdre de temps",{},"Tu repars le soir même."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
  {tag:"Religion musulmane",need:()=>P.rel==="musulman"&&place().l!=="es"&&!small(),t:"Un infidèle sur le chemin",d:()=>`Un frère prêcheur de ${place().n} a compris que tu es ${g("musulman","musulmane")}. Il veut te convertir devant toute la place.`,
   ch:[["Écouter poliment sans rien promettre",{r:+5},"Le frère, satisfait de son sermon, te laisse aller."],["Te faire baptiser pour avoir la paix",{f:-20,r:+15},"Le village fait la fête. Toi, tu gardes le silence toute la nuit."],["Débattre avec lui",{r:"±"},"La foule écoute, partagée…"]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}},
  {tag:"Religion musulmane",need:()=>P.rel==="musulman"&&place().l==="es",t:"Le quartier mudéjar",d:()=>`À ${place().n}, des artisans musulmans vivant sous la loi chrétienne t'accueillent dans leur quartier.`,
@@ -1081,11 +1082,11 @@ const SED=[
  {k:"forge",t:"Un apprenti",d:()=>`Une veuve de ${place().n} te supplie de prendre son fils comme apprenti. Il est maigre, mais il a l'œil vif.`,ch:[["Le prendre",{b:-3,f:+5},"Il apprend vite. Un jour, il te remplacera.",{goal:1}],["Refuser",{},"La veuve repart, la tête basse."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
  {k:"terre",t:"La dîme",d:()=>`Le collecteur de la dîme passe à ${place().n}. Il veut le dixième de ta récolte, et la récolte est maigre.`,ch:[["Payer ce qu'il demande",{s:-5},"Ta famille mangera moins cet hiver.",{goal:1}],["Cacher une partie du grain",{r:"±"},"S'il fouille la grange…",{goal:1}],["Le supplier d'attendre",{f:+5},"Il note ton nom dans son registre."]],auto:{prudent:0,pieux:2,audacieux:1,rusé:1}},
  {k:"terre",t:"La grêle",d:()=>`Un orage de grêle s'abat sur ${place().n}. Ton champ est couché.`,ch:[["Replanter des fèves",{s:-10},"Peut-être qu'elles pousseront à temps.",{goal:1}],["Aller prier à la chapelle",{f:+10},"Le curé bénit les champs."],["Aller louer tes bras ailleurs",{b:+4,s:-5},"Tu travailles pour un riche voisin."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:2}},
- {k:"terre",t:"La corvée",d:()=>`Le seigneur exige trois jours de corvée à ${place().n} : ses champs d'abord, les tiens ensuite.`,ch:[["Obéir",{s:-10,r:+5},"Tes champs attendront.",{goal:1}],["Te faire porter malade",{r:"±"},"Le sergent viendra-t-il vérifier ?"]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+ {k:"terre",t:"La corvée",d:()=>`Le seigneur exige trois jours de corvée à ${place().n} : ses champs d'abord, les tiens ensuite.`,ch:[["Obéir",{s:-10,r:+5},"Tes champs attendront.",{goal:1,day:3}],["Te faire porter malade",{r:"±"},"Le sergent viendra-t-il vérifier ?"]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
  {k:"atelier",t:"Une belle commande",d:()=>`Une dame de ${place().n} veut une pièce de drap fin, teinte en bleu de guède, pour la fête du saint.`,ch:[["Accepter et tisser nuit et jour",{s:-8,b:+8},"Le drap est magnifique.",{goal:1}],["Demander une avance",{b:+3,r:"±"},"Elle hésite…"]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
  {k:"atelier",t:"La guilde",d:()=>`Les maîtres de la guilde des tisserands de ${place().n} t'accusent de travailler sans être reçue dans leur métier.`,ch:[["Demander à passer l'épreuve",{b:-4},"Ils acceptent, du bout des lèvres.",{goal:1}],["Continuer en cachette",{b:+3,r:"±"},"Tant que personne ne te dénonce…"]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
  {k:"savoir",t:"La femme en couches",d:()=>`On t'appelle en urgence à ${place().n} : une femme accouche depuis deux jours et l'enfant ne vient pas.`,ch:[["Y aller avec tes herbes",{r:"±",f:+5},"Une longue nuit commence…",{goal:1}],["Envoyer chercher le prêtre",{f:+5},"Le prêtre arrive avec les saintes huiles."]],auto:{prudent:1,pieux:1,audacieux:0,rusé:0}},
- {k:"savoir",t:"Le soupçon",d:()=>`À ${place().n}, on murmure que tes remèdes viennent du diable. Le curé veut te parler.`,ch:[["Aller le voir et réciter tes prières",{f:+5,r:+5},"Il t'écoute, sévère, puis te laisse partir.",{goal:1}],["Te cacher quelques jours",{r:-10},"Les rumeurs enflent."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:1}},
+ {k:"savoir",t:"Le soupçon",d:()=>`À ${place().n}, on murmure que tes remèdes viennent du diable. Le curé veut te parler.`,ch:[["Aller le voir et réciter tes prières",{f:+5,r:+5},"Il t'écoute, sévère, puis te laisse partir.",{goal:1}],["Te cacher quelques jours",{r:-10},"Les rumeurs enflent.",{day:3}]],auto:{prudent:0,pieux:0,audacieux:0,rusé:1}},
  {k:"cour",t:"Le banquet",d:()=>`Un seigneur donne un banquet à ${place().n}. Il cherche un ménestrel pour la soirée.`,ch:[["Chanter une chanson d'amour courtois",{r:+10},"La dame du château rougit. Le seigneur sourit.",{goal:1}],["Chanter une chanson de geste",{r:"±"},"Les chevaliers frappent la table…",{goal:1}]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
  {k:"maison",t:"Le bois",d:()=>`Il te faut du bois pour ta maison. La forêt du seigneur est toute proche de ${place().n}.`,ch:[["Acheter le bois",{b:-8},"Des poutres de chêne bien sèches.",{goal:1}],["Couper en cachette dans la forêt du seigneur",{r:"±"},"Les gardes-chasse rôdent…",{goal:1}],["Attendre d'avoir assez d'argent",{},"Ta maison attendra."]],auto:{prudent:0,pieux:2,audacieux:1,rusé:1}},
  {k:"foyer",t:"Le prétendant",d:()=>`Un veuf de ${place().n} demande ta main. Il a une maison et des bêtes.`,ch:[["Accepter",{b:+10,f:-5},"Ta vie change. Tes enfants auront du pain.",{goal:2}],["Refuser et rester libre",{r:+5},"Tu garderas ta maison toi-même.",{goal:1}]],auto:{prudent:0,pieux:0,audacieux:1,rusé:0}},
@@ -1100,7 +1101,7 @@ const VIL=[
  {c:"Village",t:"Le procès d'un voisin",d:()=>`Ton voisin est accusé d'avoir déplacé une borne de champ. Le juge du seigneur te demande ton témoignage.`,ch:[["Dire la vérité, même contre lui",{r:+5,f:+5},"Ton voisin ne te parlera plus."],["Le couvrir",{r:"±"},"Le juge te regarde longuement…"],["Dire que tu ne sais rien",{},"Tu rentres chez toi, mal à l'aise."]],auto:{prudent:2,pieux:0,audacieux:1,rusé:1}},
  {c:"Danger",t:"Au feu !",d:()=>`Un incendie se déclare dans ta rue, à ${place().n}. Les toits de chaume s'enflamment un à un.`,ch:[["Faire la chaîne avec les seaux",{s:-10,r:+10},"Toute la nuit, avec les voisins, vous sauvez ce que vous pouvez."],["Sauver tes affaires",{b:+0,r:-5},"Ta maison est sauve. Celle des voisins, non."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
  {c:"Village",t:"La disette",d:()=>`Le grain manque à ${place().n}. Le prix du pain a triplé en un mois.`,ch:[["Partager ce que tu as",{s:-8,f:+10,r:+5},"Les voisins s'en souviendront."],["Garder tes réserves",{s:+5,r:-5},"On te regarde de travers au puits."],["Aller chercher du travail en ville",{b:+3,s:-5},"Trois jours de marche pour quelques pièces."]],auto:{prudent:1,pieux:0,audacieux:2,rusé:1}},
- {c:"Danger",t:"Les gens d'armes",d:()=>`Une troupe de soldats s'installe à ${place().n} et réquisitionne les vivres et les lits.`,ch:[["Leur donner ce qu'ils exigent",{b:-4,s:-3},"Ils repartent trois jours plus tard."],["Cacher tes provisions",{r:"±"},"S'ils fouillent la maison…"],["Fuir dans les bois avec les autres",{s:-8},"Vous attendez qu'ils partent."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}},
+ {c:"Danger",t:"Les gens d'armes",d:()=>`Une troupe de soldats s'installe à ${place().n} et réquisitionne les vivres et les lits.`,ch:[["Leur donner ce qu'ils exigent",{b:-4,s:-3},"Ils repartent trois jours plus tard.",{day:3}],["Cacher tes provisions",{r:"±"},"S'ils fouillent la maison…"],["Fuir dans les bois avec les autres",{s:-8},"Vous attendez trois jours qu'ils partent.",{day:3}]],auto:{prudent:0,pieux:0,audacieux:1,rusé:2}},
  {c:"Village",t:"La foire",d:()=>`Grande foire à ${place().n} : marchands de draps, montreurs d'ours, vendeurs de reliques et de remèdes.`,ch:[["Vendre ce que tu as produit",{b:+5},"Une bonne journée."],["Acheter des outils neufs",{b:-4,r:+3},"Ton travail sera plus facile."],["Regarder les saltimbanques",{s:+5},"Tu ris comme un enfant."]],auto:{prudent:0,pieux:2,audacieux:2,rusé:0}},
  {c:"Village",t:"Un pèlerin frappe à ta porte",d:()=>`Un pèlerin en route pour Compostelle frappe à ta porte, à ${place().n}. Il demande le gîte pour une nuit.`,ch:[["L'accueillir",{b:-1,f:+10},"Il te raconte la route, les villes, les dangers. Tu rêves de partir à ton tour."],["Lui indiquer l'hospice",{},"Il te remercie et s'éloigne."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}}
 ];
@@ -1460,7 +1461,7 @@ const ordJ=(m,d)=>Math.round((Date.UTC(2001,m,d)-Date.UTC(2001,0,1))/864e5);
 const yAt=t=>P.t0?P.year+(new Date(t).getFullYear()-new Date(P.t0).getFullYear()):P.year;
 function paquesOrd(Y){const a=Y%4,b=Y%7,c=Y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,x=d+e+114;return ordJ(Math.floor(x/31)-1,(x%31)+1)}
 function litAt(t){
- const D=new Date(t),o=ordJ(D.getMonth(),D.getDate()),Y=yAt(t),E=paquesOrd(Y),r=o-E,M=D.getMonth(),j=D.getDate();
+ t=GT(t);const D=new Date(t),o=ordJ(D.getMonth(),D.getDate()),Y=yAt(t),E=paquesOrd(Y),r=o-E,M=D.getMonth(),j=D.getDate();
  if(r>=-49&&r<=-47)return"carnaval";
  if(r>=-46&&r<=-8)return"careme";
  if(r>=-7&&r<=-1)return"semaine";
@@ -1503,7 +1504,7 @@ const FETES={
  assomption:{n:"Notre-Dame d'août",need:()=>cath()&&!small(),t:"Notre-Dame de la mi-août",d:y=>`C'est l'Assomption de la Vierge. À ${place().n}, on porte sa statue en procession, et les femmes font bénir des bouquets d'herbes qu'elles suspendront au-dessus de la porte.`,
   ch:[["Suivre la procession",{f:+8},"Il fait chaud, la poussière colle aux pieds, les chants ne s'arrêtent pas."],["Faire bénir un bouquet d'herbes",{f:+4,s:+3},"Sauge, tanaisie, armoise : tu les garderas contre la fièvre."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
  saintmichel:{n:"Saint-Michel",need:()=>!small(),t:"La Saint-Michel",d:y=>`C'est la Saint-Michel, jour de terme. À ${place().n}, les tenanciers paient leurs redevances, et les maîtres louent valets et servantes pour l'année qui vient.`,
-  ch:()=>P.mode==="sed"?[["Payer ce que tu dois",{b:-4,r:+6},"L'intendant coche ton nom dans son registre."],["Demander un délai",{r:"±"},"L'intendant fronce les sourcils."]]:[["Te louer quelques jours",{b:+6,s:-5},"Un fermier t'embauche pour finir de rentrer son bois."],["Passer ton chemin",{s:+2},"La place est pleine de gens qui cherchent un maître."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
+  ch:()=>P.mode==="sed"?[["Payer ce que tu dois",{b:-4,r:+6},"L'intendant coche ton nom dans son registre."],["Demander un délai",{r:"±"},"L'intendant fronce les sourcils."]]:[["Te louer quelques jours",{b:+6,s:-5},"Un fermier t'embauche pour finir de rentrer son bois.",{day:3}],["Passer ton chemin",{s:+2},"La place est pleine de gens qui cherchent un maître."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}},
  toussaint:{n:"Toussaint",need:()=>chr()&&!small(),t:"La nuit des morts",d:y=>`C'est la Toussaint, et demain le jour des Morts. Toute la nuit, les cloches de ${place().n} sonnent le glas pour les âmes du purgatoire ; on dépose du pain et des chandelles sur les tombes.`,
   ch:[["Prier pour tes morts",{f:+10},"Tu prononces leurs noms un à un, à voix basse."],["Faire dire une messe pour eux",{b:-3,f:+15},"Le prêtre note leurs noms sur une feuille."],["Dormir, malgré les cloches",{s:+5},"Le glas berce ton sommeil."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:0}},
  saintmartin:{n:"Saint-Martin",need:()=>!small(),t:"La Saint-Martin",d:y=>`C'est la Saint-Martin. À ${place().n}, on goûte le vin nouveau, les labours sont finis, et les paysans viennent payer leur cens au seigneur.`,
@@ -1542,9 +1543,10 @@ function pickEvent(){
 }
 const autoIdx=ev=>{if(ev.fate)return Math.floor(Math.random()*ev.ch.length);if(!(kid()&&P.tut&&P.tut.alive)){const li=learnedIdx(ev);if(li!==null)return li}return Math.min(ev.auto[P.temp]??0,ev.ch.length-1)};
 const isImportant=(ref,ev)=>/^(x|d|c|l|h2|s|v|th|w|fe)$/.test(ref.t)||ref.t==="g"||ref.t==="f"||ref.t==="te"||ref.t==="o"||IMPORTANT.test(ev.c||"")||/Danger pour toi/.test(ev.c||"");
+function passerJours(j){const n=Math.max(1,Math.round(j))*DAY();P.skip=(P.skip||0)+n;P.hold=(P.hold||0)+n}
 function syncTime(t){
  if(!P.t0)return;
- const a0=ca(),el=Math.max(0,t-P.t0);
+ const a0=ca(),el=Math.max(0,t-P.t0)+(P.skip||0);
  P.day=1+Math.floor(el/DAY());
  const walk=Math.max(0,el-(P.hold||0));
  P.step=P.mode==="sed"?(P.homeIdx||0):Math.min(P.dest??9,(P.homeIdx||0)+Math.floor(walk/((P.stage||5)*DAY())));
@@ -1692,8 +1694,8 @@ function applyChoice(ev,i,mode,l){
  if(ev.id!=="q")P.seen.add(ev.id&&ev.id!=="orphan"?ev.id:ev.t);
  (P.marks=P.marks||[]).push(label);(P.met=P.met||[]).push(fmt(ev.t));
  P.s=Math.min(100,P.s);P.b=Math.max(0,P.b);P.f=Math.max(0,Math.min(100,P.f));P.r=Math.max(0,Math.min(100,P.r));
- /* une halte de quelques jours compte en heures ; seules les longues haltes arrêtent vraiment le voyage */
- if(more.day)P.hold=(P.hold||0)+(more.day>=7?more.day:more.day*.15)*DAY();
+ /* une halte de N jours fait vraiment passer N jours au calendrier, sans faire avancer la marche */
+ if(more.day)passerJours(more.day);
  const who=kid()&&P.tut&&P.tut.alive&&!ev.orphan?tutTxt()+" a décidé : ":(ev.fate||small())?"Le destin a décidé : ":domStyle()?`Tu as agi comme d'habitude, en ${g(...STYLEADJ[domStyle()])} : `:"Tu as agi d'instinct : ";
  const how=mode==="dis"?`${P.nom} ne t'a pas écouté${g("","e")} et a choisi : `+label:mode==="you"?"ton conseil : "+label:mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
  P.log.push({day:P.day,lieu:l,how,txt:(mode==="quiet"?fmt(ev.d())+" ":"")+txt+extra,k:mode==="you"?"":(mode==="auto"||mode==="dis")?"auto":"quiet"});
@@ -1702,7 +1704,7 @@ function applyChoice(ev,i,mode,l){
  if(more.end){P.done=true;P.log.push({day:P.day,lieu:l,how:"fin du voyage",txt:more.end,k:"dead"});}
  else if(P.s<=0&&!P.collapsed){
   /* à bout de forces : quelqu'un te recueille, une seule fois */
-  P.collapsed=true;P.s=30;P.hold=(P.hold||0)+4*DAY();
+  P.collapsed=true;P.s=30;passerJours(4);
   P.log.push({day:P.day,lieu:l,how:"à bout de forces",txt:`${voy()?`Tu t'effondres au bord du chemin près de ${l}. Des frères hospitaliers te ramassent et te soignent quatre jours.`:`Tu t'effondres, à bout de forces. Tes voisins te veillent et te soignent quatre jours.`} Tu ne seras peut-être pas sauvé${g("","e")} une seconde fois.`,k:"auto"});
  }
  else if(P.s<=0){P.done=true;P.log.push({day:P.day,lieu:l,how:"fin du voyage",txt:P.s<=0?`À bout de forces, tu t'éteins ${voy()?"au bord du chemin":"dans ton lit"}, à ${l}, à ${a} ans.`:a<7?`Une fièvre t'emporte en une nuit, à ${l}. Tu avais ${a<1?"quelques mois":a+" ans"}. On t'enterre dans le cimetière des pèlerins.`:`Ton cœur s'arrête dans ton sommeil, à ${l}, à ${a} ans. Ta coquille sera portée jusqu'à Compostelle par un autre pèlerin.`,k:"dead"});}
@@ -1760,7 +1762,7 @@ const flag=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStor
 let introSeen=!!flag("pelerin_intro"),lastSig="";
 const app=$("app");
 const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
-function headline(){const a=ca(),d=new Date(now());return `${a<1?"quelques mois":a+" an"+(a>1?"s":"")} · ${place().n} · ${d.getDate()} ${MOIS[d.getMonth()]} ${cy()}${(k=>k?" ("+FETES[k].n+")":"")(litAt(now()))}, ${d.getHours()}h${String(d.getMinutes()).padStart(2,"0")}`}
+function headline(){const a=ca(),d=new Date(GT(now()));return `${a<1?"quelques mois":a+" an"+(a>1?"s":"")} · ${place().n} · ${d.getDate()} ${MOIS[d.getMonth()]} ${cy()}${(k=>k?" ("+FETES[k].n+")":"")(litAt(now()))}, ${d.getHours()}h${String(d.getMinutes()).padStart(2,"0")}`}
 function fiche(){
  const D=diff(),M=monde(),a=ca();
  const OF={Occitan:"Occitane",Normand:"Normande",Romain:"Romaine",Flamand:"Flamande",Bourguignon:"Bourguignonne",Castillan:"Castillane",Anglais:"Anglaise",Rhénan:"Rhénane",Portugais:"Portugaise",Éthiopien:"Éthiopienne",Arménien:"Arménienne","Maure de Grenade":"Mauresque de Grenade",Norvégien:"Norvégienne","Grec de Constantinople":"Grecque de Constantinople","Juif de Mayence":"Juive de Mayence"},TF={prudent:"prudente",audacieux:"audacieuse",pieux:"pieuse",rusé:"rusée"};

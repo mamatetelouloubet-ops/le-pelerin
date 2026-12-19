@@ -38,3 +38,10 @@
 - Dates resserrées : Catherine de Sienne (1368), Castruccio (1316), Louis IX prisonnier (1250), Philippe de Souabe (mort en 1208), Thomas d'Aquin à Cologne (1248-1252), guide des pèlerins (vers 1140), dicton de la Saint-Swithun (attesté en 1315), coq de Barcelos (croix du XIVᵉ s.), coq et poule de Santo Domingo (vers 1350), légende de Senius (XIVᵉ s.), université de Coimbra (1308-1338).
 - Faits rectifiés : Sainte-Chapelle consacrée par le légat, linteaux du Portique de la Gloire (1188), Cantigas en galicien, Limoges 1370 (« on dit »), Tournai 1340, fuite de Mathilde à califourchon, Graoully promené aux Rogations, Trebeta (clercs, l'inscription est de 1684), rocher de Roland à Roncevaux (la brèche est à Gavarnie).
 - Anachronismes retirés : « le Navigateur » (surnom du XIXᵉ s.), fontaine des Larmes (Camões), miracle des roses d'Isabelle, apparition d'Ourique, cape noire des étudiants, « tripiers » de Porto, « Rome du Portugal », Gargouille de Rouen, loup du diable à Aix (remplacé par les bains de Charlemagne, d'après Éginhard), Inès transportée à Alcobaça en 1361.
+
+## 19 décembre — la carte des vies (page annexe)
+- Bouton « Carte » à côté de « Mes vies », et « Voir la carte des vies » sur l'écran des vies. La page principale ne change pas.
+- Carte de l'Europe de l'Ouest en 3D légère (côtes réelles Natural Earth), trajets faits en trait plein et à venir en pointillé, villes de départ et d'étape.
+- Une figurine Tripo par vie (cyan : la vie en cours, orange qui pulse : elle t'appelle, or : les autres, couchée et grise : vie terminée) ; église romane Tripo à Compostelle.
+- Glisser pour se déplacer, pincer pour zoomer, toucher une figurine ou un nom en bas : fiche avec l'âge, le lieu, la date, le dernier événement et « Ouvrir sa vie ».
+- Module séparé www/carte.js, chargé seulement à l'ouverture de la carte.

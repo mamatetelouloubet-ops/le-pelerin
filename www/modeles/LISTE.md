@@ -13,3 +13,7 @@ Chaque modèle a été réduit dans Tripo (retopologie), puis compressé avec gl
 | arbre.glb | ~21 000 | Dead leafless oak in winter, gnarled trunk, crooked branches, a little snow |
 | cloture.glb | ~13 000 | Rustic medieval wooden fence, split stakes tied with willow, leaning, snow on top |
 | croix.glb | ~11 500 | Old stone wayside cross on a stepped base, weathered granite, lichen and moss, snow |
+
+## Carte des vies (19 décembre 2026)
+- pion.glb — figurine de pèlerin en noyer sculpté, XIIᵉ siècle : cape à capuche, chapeau à large bord, bâton, coquille sur la poitrine, socle rond (retopologie 12 280 triangles, compressé meshopt + webp, 269 Ko).
+- eglise.glb — pièce sculptée d'une église de pèlerinage romane du XIIᵉ siècle : arcs en plein cintre, plan en croix, tour-lanterne, deux clochers carrés, sans flèche gothique ni baroque (11 902 triangles, 375 Ko). Marque Compostelle.

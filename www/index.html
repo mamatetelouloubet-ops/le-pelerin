@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Prototype d'application mobile minimaliste : tu vis la vie d'un pèlerin médiéval tiré au hasard, en route vers Compostelle. Le personnage vit seul ; tu ne reçois que des notifications pour les choix importants, sinon il décide sans toi. Écran sobre rouge profond, journal de route, histoire et légendes réelles entre 1100 et 1440.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <style>
 :root{color-scheme:light;--parch:#f3e5c4;--ink:#3a2615;--soft:#7a6247;--red:#9e1b1b;--gold:#b0812a;--blue:#26407a;--line:#cdb48a;--card:#fbf3dd}
 *{box-sizing:border-box;min-width:0}
@@ -1794,6 +1795,7 @@ function secours(){const app=$("app");if(!app)return;lastSig="";
  app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});
  const nv=$("nv");if(nv)nv.onclick=()=>{view="new";P=null;lastSig="";draw(true)}}
 function draw0(force){
+ if(view==="carte"){if(!document.querySelector(".carte"))ouvrirCarte();return}
  if(!introSeen){app.innerHTML=`<section class="full"><h1>Le Pèlerin</h1>
    <p class="lt">Quelque part au Moyen Âge, une vie commence. Ce sera la tienne : un enfant qui traverse le pays, un pèlerin en route vers Compostelle, un forgeron dans sa forge, un curé dans sa paroisse… Une vie inventée, tirée au hasard, mais fidèle à son pays, à son époque et à ses légendes.</p>
    <p>Tu ne contrôles pas ton personnage : tu es son ange gardien. Il vit, il vieillit, il décide sans toi. Quand il a besoin d'aide, il t'appelle, et tu lui souffles un conseil. Il t'écoutera… si tu as gagné sa confiance.</p>
@@ -1805,7 +1807,8 @@ function draw0(force){
   const ls=JSON.stringify(LIVES.map(L=>[L.nom,!!L.pending,L.done,L.day,L.step]))+new Date(now()).getMinutes();if(ls===lastSig&&!force)return;lastSig=ls;
   const row=(L,i)=>{const st=L.done?"✝ sa vie est terminée":!L.revealed?"pas encore commencée":L.pending?"⚑ t'appelle !":"vit sa vie";P=L;let hl="";try{hl=L.revealed?headline():""}catch(e){noteErr(e,L)}return `<button data-life="${i}" class="${L.pending&&!L.done?"call":""}${L.done?" dead":""}"><b>${esc(L.nom)}</b><small>${esc(hl)}</small><em>${st}</em></button>`};
   const cur=P;const rows=LIVES.map(row).join("");P=cur;
-  app.innerHTML=`<section class="full lives"><h2>Mes vies</h2><div class="list">${rows}</div>${alive<5?`<button class="go" id="nv">Commencer une nouvelle vie</button>`:`<p class="soft">Cinq vies à la fois, c'est le maximum.</p>`}${LIVES.some(L=>L.done)?`<button class="alt2" id="clr">Oublier les vies terminées</button>`:""}</section>`;
+  app.innerHTML=`<section class="full lives"><h2>Mes vies</h2><div class="list">${rows}</div>${alive<5?`<button class="go" id="nv">Commencer une nouvelle vie</button>`:`<p class="soft">Cinq vies à la fois, c'est le maximum.</p>`}${LIVES.some(L=>L.revealed)?`<button class="alt2" id="vct">Voir la carte des vies</button>`:""}${LIVES.some(L=>L.done)?`<button class="alt2" id="clr">Oublier les vies terminées</button>`:""}</section>`;
+  const vct=$("vct");if(vct)vct.onclick=()=>{view="carte";draw(true)};
   app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});
   const nv=$("nv");if(nv)nv.onclick=()=>{view="new";P=null;lastSig="";draw(true)};
   const clr=$("clr");if(clr)clr.onclick=()=>{LIVES=LIVES.filter(L=>!L.done);if(P&&P.done)P=LIVES[0]||null;save();lastSig="";draw(true)};
@@ -1835,7 +1838,7 @@ function draw0(force){
  }
  if(!P.done&&!P.pending&&P.obj)body+=`<p class="obj">Objectif : ${esc(P.obj.txt)}, avant le ${esc(dateTxt(P.obj.due))}</p>`;
  const others=LIVES.map((L,i)=>[L,i]).filter(([L])=>L!==P&&L.pending&&!L.done);
- const top=`<div class="topbar"><button id="mv" class="alt2">Mes vies</button>${others.map(([L,i])=>`<button data-life="${i}" class="call">⚑ ${esc(L.nom)} t'appelle</button>`).join("")}</div>`;
+ const top=`<div class="topbar"><button id="mv" class="alt2">Mes vies</button><button id="ct" class="alt2">Carte</button>${others.map(([L,i])=>`<button data-life="${i}" class="call">⚑ ${esc(L.nom)} t'appelle</button>`).join("")}</div>`;
  app.innerHTML=top+`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small id="hl">${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
  app.querySelectorAll(".chs button").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
  const eb=$("epb");if(eb)eb.onclick=()=>{const v=($("ep").value||"").trim().slice(0,120);if(!v)return;P.epiDone=v;try{const h=heritageLoad();const l=h[h.length-1];if(l&&l.nom===P.nom){l.epi=v;flag("pelerin_heritage",JSON.stringify(h))}}catch(e){}save();lastSig="";draw(true)};
@@ -1843,8 +1846,22 @@ function draw0(force){
  const wk=$("wake");if(wk)wk.onclick=()=>{wakeUp(now(),true);save();lastSig="";draw(true);syncNotifs()};
  const ag=$("again");if(ag)ag.onclick=()=>{view="lives";lastSig="";draw(true)};
  const mv=$("mv");if(mv)mv.onclick=()=>{view="lives";lastSig="";draw(true)};
+ const ct=$("ct");if(ct)ct.onclick=()=>{view="carte";draw(true)};
  app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});
  updTimer();
+}
+/* ---------- La carte des vies (page annexe, module carte.js) ---------- */
+const MODELES={pion:["modeles/pion.glb"],eglise:["modeles/eglise.glb"]};
+function ouvrirCarte(){
+ const cur=P,api={modeles:MODELES,
+  vies(){const out=[];LIVES.forEach((L,i)=>{if(!L.revealed)return;P=L;let titre="",der="";try{titre=headline()}catch(e){}
+    const l=(L.log||[])[L.log.length-1];if(l&&l.txt)der=l.txt.length>170?l.txt.slice(0,167)+"…":l.txt;
+    out.push({i,nom:L.nom,route:R[L.reg].route.split(",").map(x=>x.split("|")[0]),ici:L.mode==="sed"?(L.homeIdx||0):Math.min(L.step||0,L.dest??9),dest:L.dest??9,sed:L.mode==="sed",done:!!L.done,appel:!!L.pending,courante:L===cur,titre,der,
+     etat:L.done?"✝ sa vie est terminée":L.pending?"⚑ t'appelle !":asleep()?"dort":voy()?"en chemin":"vit sa vie"})});P=cur;return out},
+  choisir(i){P=LIVES[i];view=null;save();lastSig="";draw(true)},
+  retour(){view=P?null:"lives";lastSig="";draw(true)}};
+ if(ouvrirCarte.enCours)return;ouvrirCarte.enCours=true;
+ import("./carte.js").then(m=>m.ouvrir(api)).finally(()=>{ouvrirCarte.enCours=false}).catch(e=>{noteErr(e,P);view=null;lastSig="";draw(true);const t=document.createElement("p");t.className="soft c";t.textContent="La carte n'a pas pu s'ouvrir : il faut une connexion internet.";app.prepend(t)});
 }
 function updTimer(){
  const hl=$("hl");if(hl&&P&&P.revealed){const h=headline();if(hl.textContent!==h)hl.textContent=h}

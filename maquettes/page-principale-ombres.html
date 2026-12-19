@@ -85,7 +85,7 @@ S.add(new THREE.HemisphereLight(0x2a3650,0x07080b,.32));
 const clair = new THREE.DirectionalLight(0x9fb4d8,.9); clair.position.set(-14,12,-18); clair.castShadow=true;
 clair.shadow.mapSize.set(1024,1024); Object.assign(clair.shadow.camera,{left:-14,right:14,top:10,bottom:-6}); S.add(clair);
 const porteL = new THREE.SpotLight(0xffa04a,60,26,.42,.55,1.6); porteL.position.set(.55,1.25,-1.4); porteL.target.position.set(2.2,0,6); porteL.castShadow=true; porteL.shadow.mapSize.set(512,512); S.add(porteL,porteL.target);
-const lueur = new THREE.PointLight(0xffa04a,6,5,2); lueur.position.set(.6,1.1,-1.6); S.add(lueur);
+const lueur = new THREE.PointLight(0xffa04a,4,5,2); lueur.position.set(.6,1.1,-1.6); S.add(lueur);
 
 /* ---------- sol enneigé avec ondulations ---------- */
 const solG = new THREE.PlaneGeometry(80,60,120,90); solG.rotateX(-Math.PI/2);
@@ -102,7 +102,7 @@ function sapin(x,z,h,c){const g=new THREE.Group();const m=noir(c);for(let i=0;i<
 [[-7.5,-9,3.4],[-5.6,-11,4.2],[6.8,-10,3.9],[8.6,-12,4.6],[-10,-14,5],[11,-15,5.2],[-3.6,-16,4.4],[4,-18,5]].forEach(([x,z,h])=>S.add(sapin(x,z,h,0x0a0e15)));
 function arbreMort(x,z,s){const g=new THREE.Group(),m=noir(0x07090d);const b=(x1,y1,x2,y2,w)=>{const dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),nx=-dy/l*w,ny=dx/l*w;g.add(forme([[x1-nx,y1-ny],[x2-nx*.4,y2-ny*.4],[x2+nx*.4,y2+ny*.4],[x1+nx,y1+ny]],.1,m))};
  b(0,0,0,2.4,.12);b(0,1.5,-.8,2.6,.06);b(0,1.9,.7,2.9,.05);b(-.8,2.6,-1.2,3.1,.03);b(.7,2.9,1,3.3,.03);b(0,2.4,.2,3.4,.04);g.scale.setScalar(s);g.position.set(x,0,z);return g}
-S.add(arbreMort(-3.6,1.2,1.15));
+const arbreProc=arbreMort(-3.6,1.2,1.15);S.add(arbreProc);
 // la grange : murs, toit, porte entrouverte
 const grange = new THREE.Group(); S.add(grange);
 const murM = noir(0x07080b);
@@ -119,8 +119,9 @@ const cv=new THREE.Mesh(new THREE.BoxGeometry(.035,.62,.01),sang); cv.position.s
 const ch=new THREE.Mesh(new THREE.BoxGeometry(.3,.035,.01),sang); ch.position.set(.42,.98,.035); battant.add(ch);
 battant.rotation.y = -.55;
 // clôture au premier plan
-for(let i=0;i<7;i++){const p=forme([[-.06,0],[-.06,.75+Math.sin(i)*.1],[0,.84+Math.sin(i)*.1],[.06,.75+Math.sin(i)*.1],[.06,0]],.08,noir(0x030304));p.position.set(-7.4+i*1.15,-.05,5.2+Math.sin(i*1.3)*.2);p.rotation.z=Math.sin(i*2.1)*.06;S.add(p)}
-const traverse=forme([[-7.5,.42],[-.2,.5],[-.2,.57],[-7.5,.49]],.05,noir(0x030304));traverse.position.z=5.25;S.add(traverse);
+const clotureProc=[];
+for(let i=0;i<7;i++){const p=forme([[-.06,0],[-.06,.75+Math.sin(i)*.1],[0,.84+Math.sin(i)*.1],[.06,.75+Math.sin(i)*.1],[.06,0]],.08,noir(0x030304));p.position.set(-7.4+i*1.15,-.05,5.2+Math.sin(i*1.3)*.2);p.rotation.z=Math.sin(i*2.1)*.06;S.add(p);clotureProc.push(p)}
+const traverse=forme([[-7.5,.42],[-.2,.5],[-.2,.57],[-7.5,.49]],.05,noir(0x030304));traverse.position.z=5.25;S.add(traverse);clotureProc.push(traverse);
 
 // l'étranger
 const etranger = new THREE.Group(); const em=noir(0x020203);
@@ -130,11 +131,29 @@ etranger.add(forme([[-.2,1.5],[0,1.92],[.2,1.5]],.2,em)); // capuchon
 etranger.children.forEach(c=>c.castShadow=true);
 etranger.position.set(4.6,0,.2); S.add(etranger);
 
-/* ---------- lanterne Tripo pendue près de la porte ---------- */
+/* ---------- modèles Tripo : remplacent les silhouettes simples dès qu'ils sont chargés ---------- */
 const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
-const urls=['/_blob/84cc4f883740881781652c5768ba5803','modeles/lanterne.glb'];
-(function essai(i){ if(i>=urls.length) return; L.load(urls[i], g=>{ const o=g.scene, b=new THREE.Box3().setFromObject(o), sz=b.getSize(new THREE.Vector3()), c=b.getCenter(new THREE.Vector3()); o.position.sub(c); const grp=new THREE.Group(); grp.add(o); grp.scale.setScalar(.62/Math.max(sz.x,sz.y,sz.z)); grp.position.set(1.48,1.82,-1.45); o.traverse(m=>{if(m.isMesh){m.castShadow=true}}); S.add(grp); lanterne=grp; }, undefined, ()=>essai(i+1)); })(0);
+const BLOBS={lanterne:'/_blob/84cc4f883740881781652c5768ba5803',grange:'/_blob/cc651e7a1a9c7682807b898fccb7f544',etranger:'/_blob/2f2ff2b96a9ea054bc2f2bcce0e2bd21',arbre:'/_blob/5a90bf3a3bdeac7ece512862ed9b8a7e',cloture:'/_blob/6c44b39c994c66e5c89833b6d6c243bf',croix:'/_blob/0442021b7f777114023f777e484775a6'};
+function charger(nom){const e=u=>new Promise(ok=>L.load(u,g=>ok(g.scene),undefined,()=>ok(null)));return e(BLOBS[nom]).then(o=>o||e('modeles/'+nom+'.glb'))}
+// pose un modèle au sol : hauteur voulue, base à y=0
+function poser(o,haut,ombre=true){const b=new THREE.Box3().setFromObject(o),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3());o.position.set(-c.x,-b.min.y,-c.z);const g=new THREE.Group();g.add(o);g.scale.setScalar(haut/sz.y);o.traverse(m=>{if(m.isMesh){m.castShadow=ombre;m.receiveShadow=true;if(m.material){m.material.envMapIntensity=.4}}});return g}
 let lanterne=null;
+charger('lanterne').then(o=>{if(!o)return;const g=poser(o,.62);g.position.set(1.48,1.5,-1.45);S.add(g);lanterne=g});
+charger('grange').then(o=>{if(!o)return;
+ grange.children.forEach(c=>{if(c!==battant&&c!==interieur)c.visible=false});
+ const g=poser(o,5.4);g.position.set(-.2,0,-3.4);g.rotation.y=0;S.add(g);
+ // la porte : lumière qui sort, battant marqué de la croix, posés devant la façade
+ const b=new THREE.Box3().setFromObject(g);const zf=b.max.z;
+ interieur.position.set(.45,1.0,zf-.25);interieur.scale.set(.9,.95,1);
+ battant.position.set(-.05,0,zf+.05);
+ porteL.position.set(.5,1.25,zf-.2);lueur.position.set(.5,1.1,zf-.7);lueur.distance=2.2;
+ grangeTripo=g});
+let grangeTripo=null;
+charger('etranger').then(o=>{if(!o)return;etranger.children.forEach(c=>c.visible=false);const g=poser(o,1.9);g.rotation.y=-.5;etranger.add(g)});
+charger('arbre').then(o=>{if(!o)return;arbreProc.visible=false;const g=poser(o,5.2);g.position.set(-4.4,0,.6);g.rotation.y=.8;S.add(g)});
+charger('cloture').then(o=>{if(!o)return;clotureProc.forEach(c=>c.visible=false);
+ [[-4.6,5.1,.08],[-.9,5.4,-.12]].forEach(([x,z,r])=>{const g=poser(o.clone(true),1.15);g.scale.multiplyScalar(1);g.position.set(x,0,z);g.rotation.y=r;S.add(g)})});
+charger('croix').then(o=>{if(!o)return;const g=poser(o,1.9);g.position.set(1.9,0,3.0);g.rotation.y=-.4;S.add(g)});
 const flamme = new THREE.PointLight(0x9fe8ff,1.6,3,2); flamme.position.set(1.48,1.78,-1.3); S.add(flamme);
 
 /* ---------- neige qui tombe ---------- */

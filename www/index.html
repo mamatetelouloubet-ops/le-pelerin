@@ -107,7 +107,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 /* ---------- Régions : trajet (ville|langue locale), histoire, population ---------- */
 const R={
- "Occitanie (Toulouse)":{route:"Toulouse|oc,Muret|oc,Auch|oc,Lectoure|oc,Saint-Jean-Pied-de-Port|eu,Roncevaux|es,Pampelune|es,Burgos|es,León|es,Saint-Jacques-de-Compostelle|es",
+ "Occitanie (Toulouse)":{route:"Toulouse|oc,L'Isle-Jourdain|oc,Auch|oc,Morlaàs|oc,Oloron|oc,Jaca|es,Puente la Reina|es,Burgos|es,León|es,Saint-Jacques-de-Compostelle|es",
   hist:[[1209,"Toulouse","les croisés venus du Nord descendent contre les cathares"],[1213,"Muret","la bataille de Muret oppose Simon de Montfort au roi d'Aragon"],[1229,"Toulouse","le traité de Paris livre peu à peu le comté de Toulouse au roi de France"],[1244,"Toulouse","on apprend la chute de Montségur et le bûcher de plus de deux cents cathares"]],
   pop:{orig:"Occitan",lang:"oc",frJews:1,rel:{catholique:85,cathare:12,juif:3},peau:{claire:95,mate:5},chev:{bruns:62,châtains:22,blonds:8,roux:5,noirs:3},
    nomsH:["Bernat","Ramon","Peire","Guilhem","Arnaut"],nomsF:["Esclarmonde","Na Guilhelma","Bruna","Ermessenda"]}},
@@ -115,7 +115,7 @@ const R={
   hist:[[1066,"Rouen","Guillaume prépare ses navires pour conquérir l'Angleterre"],[1204,"Rouen","Philippe Auguste prend la Normandie aux Plantagenêts"],[1356,"Poitiers","le roi Jean le Bon est fait prisonnier par les Anglais"],[1431,"Rouen","Jeanne d'Arc est jugée dans la ville"]],
   pop:{orig:"Normand",lang:"fr",frJews:1,rel:{catholique:97,juif:3},peau:{claire:99,mate:1},chev:{blonds:28,châtains:32,bruns:28,roux:10,noirs:2},
    nomsH:["Guillaume","Raoul","Osbern","Gautier","Robert"],nomsF:["Mathilde","Emma","Aelis","Gunnor"]}},
- "Italie (Rome)":{route:"Rome|it,Sienne|it,Lucques|it,Gênes|it,Arles|oc,Montpellier|oc,Toulouse|oc,Roncevaux|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
+ "Italie (Rome)":{route:"Rome|it,Sienne|it,Lucques|it,Gênes|it,Arles|oc,Montpellier|oc,Toulouse|oc,Jaca|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
   hist:[[1300,"Rome","le pape Boniface VIII proclame le premier Jubilé : des foules de pèlerins envahissent la ville"],[1348,"Gênes","des galères venues d'Orient apportent la peste noire"],[1309,"Arles","la papauté s'installe tout près, à Avignon"],[1260,"Sienne","Sienne écrase Florence à la bataille de Montaperti"]],
   pop:{orig:"Romain",lang:"it",rel:{catholique:95,juif:5},peau:{claire:72,mate:28},chev:{bruns:55,noirs:30,châtains:12,blonds:2,roux:1},
    nomsH:["Giacomo","Pietro","Lorenzo","Matteo","Bonifacio"],nomsF:["Chiara","Lucia","Giovanna","Agnese"]}},
@@ -123,7 +123,7 @@ const R={
   hist:[[1302,"Bruges","les artisans flamands battent la chevalerie française à la bataille des Éperons d'or"],[1163,"Paris","on pose la première pierre de Notre-Dame"],[1429,"Orléans","Jeanne d'Arc libère la ville assiégée par les Anglais"],[1358,"Paris","les Parisiens se soulèvent derrière Étienne Marcel"]],
   pop:{orig:"Flamand",lang:"nl",rel:{catholique:98,juif:2},peau:{claire:99,mate:1},chev:{blonds:35,châtains:30,bruns:22,roux:11,noirs:2},
    nomsH:["Jan","Pieter","Willem","Gillis","Boudewijn"],nomsF:["Griet","Lijsbet","Machteld","Aleidis"]}},
- "Bourgogne (Vézelay)":{route:"Vézelay|fr,Nevers|fr,Bourges|fr,Limoges|oc,Périgueux|oc,Mont-de-Marsan|oc,Roncevaux|es,Pampelune|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
+ "Bourgogne (Vézelay)":{route:"Vézelay|fr,Nevers|fr,Saint-Léonard|oc,Limoges|oc,Périgueux|oc,Mont-de-Marsan|oc,Roncevaux|es,Pampelune|es,Burgos|es,Saint-Jacques-de-Compostelle|es",
   hist:[[1146,"Vézelay","Bernard de Clairvaux prêche la deuxième croisade devant une foule immense"],[1190,"Vézelay","Philippe Auguste et Richard Cœur de Lion se retrouvent avant la croisade"],[1370,"Limoges","le Prince Noir met la ville à sac"]],
   pop:{orig:"Bourguignon",lang:"fr",frJews:1,rel:{catholique:97,juif:3},peau:{claire:99,mate:1},chev:{châtains:35,bruns:35,blonds:18,roux:8,noirs:4},
    nomsH:["Hugues","Eudes","Thibaut","Girart","Renaud"],nomsF:["Alix","Béatrix","Ermengarde","Sibylle"]}},
@@ -138,7 +138,7 @@ const R={
  "Rhénanie (Cologne)":{route:"Cologne|de,Aix-la-Chapelle|de,Trèves|de,Metz|fr,Reims|fr,Paris|fr,Tours|fr,Bordeaux|oc,Burgos|es,Saint-Jacques-de-Compostelle|es",
   pop:{orig:"Rhénan",lang:"de",rel:{catholique:97,juif:3},peau:{claire:100},chev:{blonds:30,châtains:30,bruns:25,roux:12,noirs:3},
    nomsH:["Heinrich","Konrad","Hermann","Gerhard","Dietrich"],nomsF:["Gertrud","Hildegard","Kunigunde","Mechthild"],nomsJ:["Meïr","Eliezer","Kalonymos","Dulcia","Rachel"]}},
- "Portugal (Lisbonne)":{route:"Lisbonne|pt,Santarém|pt,Coimbra|pt,Porto|pt,Braga|pt,Barcelos|pt,Ponte de Lima|pt,Valença|pt,Tui|es,Saint-Jacques-de-Compostelle|es",
+ "Portugal (Lisbonne)":{route:"Lisbonne|pt,Santarém|pt,Tomar|pt,Coimbra|pt,Porto|pt,Barcelos|pt,Ponte de Lima|pt,Valença|pt,Tui|es,Saint-Jacques-de-Compostelle|es",
   pop:{orig:"Portugais",lang:"pt",rel:{catholique:85,juif:8,musulman:7},peau:{claire:60,mate:38,noire:2},chev:{bruns:55,noirs:35,châtains:8,blonds:1,roux:1},
    nomsH:["Afonso","Gonçalo","Martim","Vasco","Soeiro"],nomsF:["Teresa","Inês","Beatriz","Mor"],nomsJ:["Isaac","Judah","Abraão","Ester","Sol"],nomsM:["Mafamede","Ali","Abdalá","Fátima","Axa"]}}
 };
@@ -572,6 +572,14 @@ const H=[
  [1415,1415,"Lisbonne","guerre","Une immense flotte quitte Lisbonne : le roi part prendre Ceuta, en Afrique."],
  [1419,1440,"@pt","savoir","Des marins portugais ont découvert des îles inconnues en plein Océan : Madère, puis les Açores."],
  [1434,1434,"@pt","savoir","Le capitaine Gil Eanes a franchi le cap Bojador, au-delà duquel, disait-on, la mer bouillait."],
+ [1100,1440,"L'Isle-Jourdain","fete","À L'Isle-Jourdain, on montre aux pèlerins le pays natal de saint Bertrand, l'évêque de Comminges."],
+ [1100,1440,"Morlaàs","fete","À Morlaàs, où les vicomtes de Béarn font frapper leur monnaie, le portail sculpté de Sainte-Foy accueille les pèlerins."],
+ [1100,1440,"Oloron","fete","Avant de monter vers le col du Somport, les pèlerins se reposent à Oloron, au bord du gave."],
+ [1100,1440,"Jaca","fete","À Jaca, ancienne capitale des rois d'Aragon, la cathédrale Saint-Pierre accueille ceux qui descendent du Somport."],
+ [1100,1440,"Puente la Reina","fete","À Puente la Reina, le grand pont de pierre bâti pour les pèlerins enjambe l'Arga : ici se rejoignent les chemins de Roncevaux et du Somport."],
+ [1100,1440,"Saint-Léonard","fete","À Saint-Léonard, on prie le saint qui délivre les prisonniers : des chaînes offertes par d'anciens captifs pendent dans l'église."],
+ [1160,1311,"Tomar","fete","À Tomar, les Templiers gardent le château et l'église ronde bâtis par leur maître Gualdim Pais."],
+ [1366,1440,"Tomar","politique","À Tomar siège l'ordre du Christ, fondé par le roi Denis pour recueillir les biens des Templiers après la suppression du Temple."],
  [1100,1440,"Braga","fete","Braga l'archiépiscopale, qu'on surnomme la Rome du Portugal, sonne ses cloches pour les pèlerins."],
  [1100,1440,"Barcelos","legende","On raconte qu'un pèlerin accusé de vol allait être pendu ; il jura que le coq rôti sur la table du juge chanterait pour prouver son innocence. Le coq chanta."],
  [1100,1440,"Ponte de Lima","legende","Les soldats romains refusaient de traverser le Lima : ils le croyaient le fleuve de l'oubli. Leur chef le traversa et les appela un par un par leur nom."],

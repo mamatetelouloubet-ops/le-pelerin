@@ -64,6 +64,36 @@ svg.dead{filter:grayscale(1) sepia(.3)}
 .voice small{display:block;font:15px "EB Garamond",serif;font-variant:small-caps;color:var(--soft);margin-top:4px}
 .ask{margin:16px 0 -4px!important;font-size:14px;color:var(--red);font-variant:small-caps;letter-spacing:.05em;text-align:center}
 .chs{display:grid;gap:8px;margin-top:14px}
+.fz{margin-top:14px;text-align:center}
+.fz-q{margin:0 0 8px;font-style:italic;color:var(--soft,#7a6a55);font-size:15px}
+.fz-self{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:12px}
+.fz-self span{font-size:13px;color:var(--soft,#7a6a55)}
+.fz-self small{max-width:300px;font-size:13px;font-style:italic;color:var(--soft,#7a6a55)}
+.fz i{font-style:normal;display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 18%,#fffaf0);font-weight:600;color:var(--ink)}
+.fz-self i{font-size:17px;padding:6px 16px;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 14%,transparent);transition:transform .5s,box-shadow .5s}
+.fz-pal{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.fz-t{min-height:44px;min-width:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--c);background:#fffaf0;color:var(--ink);font:inherit;font-size:15px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .35s,background .2s}
+.fz-t::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
+.fz-t.r{border-style:dashed}
+.fz-t:hover,.fz-t:focus-visible{background:color-mix(in srgb,var(--c) 20%,#fffaf0)}
+.fz-t:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.fz.fzgo .fz-t{opacity:.15;pointer-events:none}
+.fz.fzgo .fz-t.pick{opacity:0;transform:translate(var(--dx,0),var(--dy,-58px)) scale(.6);background:color-mix(in srgb,var(--c) 30%,#fffaf0);transition:transform .5s cubic-bezier(.5,0,.3,1),opacity .25s .35s}
+.fz.fzgo .fz-self i{transform:scale(1.08);box-shadow:0 0 0 10px color-mix(in srgb,var(--c) 10%,transparent),0 0 24px color-mix(in srgb,var(--c) 60%,transparent)}
+.fz-res{min-height:0;opacity:0;transform:translateY(6px);transition:opacity .5s,transform .5s;display:flex;flex-direction:column;align-items:center;gap:4px}
+.fz-res.on{opacity:1;transform:none;margin-top:14px;min-height:96px}
+.fz-eq{font-size:14px;color:var(--soft,#7a6a55)}
+.fz-eq i{padding:2px 9px;font-weight:500}
+.fz-res b{font-family:"Cinzel Decorative",serif;font-size:22px;color:var(--ink);text-shadow:0 0 14px color-mix(in srgb,var(--c) 70%,transparent)}
+.fz-res b.rare{color:#9a6b10}
+.fz-res b.rare::after{content:" ✦";color:#c9a24a}
+.fz-res em{font-size:15px;color:var(--soft,#7a6a55)}
+.fz-act{font-size:16px;font-weight:600;color:var(--red)}
+.fz-more{margin-top:14px;text-align:left}
+.fz-more summary{font-size:14px;color:var(--soft,#7a6a55);cursor:pointer;text-align:center;min-height:44px;line-height:44px}
+.fz.fzgo .fz-more{display:none}
+@media (prefers-reduced-motion:reduce){.fz-t,.fz-res,.fz-self i{transition:none}.fz.fzgo .fz-t.pick{transform:none}}
+
 .chs button{background:rgba(255,250,236,.9);border:1px solid var(--line);color:var(--ink);padding-left:34px;position:relative}
 .chs button::before{content:"❧";position:absolute;left:12px;color:var(--red)}
 .chs button:active{background:#f1dfb4}
@@ -1647,6 +1677,86 @@ function autoDialogue(){
   if(c[3]&&c[3].next){partial(ev,node,i,"auto");node=c[3].next;continue}
   applyChoice(e2,i,"auto",P.pending.l);break}
 }
+
+/* ---------- La fusion des émotions : tu souffles une émotion, le personnage la mêle à ce qu'il ressent ---------- */
+const EMO={peur:["Peur","#8fa3b8",{fuir:2,cacher:2,accepter:.5}],colere:["Colère","#d0543f",{combattre:2,refuser:2}],foi:["Foi","#e9c46a",{prier:3,donner:1}],ruse:["Ruse","#8fae68",{ruser:3,cacher:1}],pitie:["Pitié","#d98fa0",{donner:3}],courage:["Courage","#e08a4a",{combattre:2,accepter:1.5}],
+ chagrin:["Chagrin","#7f93b8",{cacher:1,prier:1,refuser:.5}],honte:["Honte","#b07f88",{cacher:2,fuir:1,donner:.5}],orgueil:["Orgueil","#c49a46",{refuser:2,combattre:1}],desir:["Désir","#c97a98",{ruser:1.5,accepter:1.5}],esperance:["Espérance","#8fc0a9",{accepter:2,prier:1}],acedie:["Acédie","#9a8f7a",{refuser:1,fuir:1}],lassitude:["Lassitude","#a39882",{fuir:1,accepter:1}]};
+const EMO_BASE=["peur","colere","foi","ruse","pitie","courage"],EMO_RARE=["honte","orgueil","desir","esperance","chagrin","acedie"];
+const EMO_DEF={acedie:"la langueur de l'âme qui prenait les moines vers midi : plus rien ne semble valoir la peine"};
+/* recettes : [nom, ce que ça donne, bonus] — clé = les deux émotions dans l'ordre alphabétique */
+const RECETTE={"foi+peur":["Prière","il s'en remet à Dieu",{prier:2}],"peur+ruse":["Esquive","il cherche une issue discrète",{cacher:2,fuir:1}],"colere+peur":["Panique","il frappe, puis il s'enfuit",{combattre:1,fuir:2}],"peur+pitie":["Angoisse pour autrui","il tremble pour les autres",{donner:1,fuir:1}],"courage+peur":["Sang-froid","il domine sa peur",{accepter:2,ruser:1}],
+ "colere+courage":["Confrontation","il fait face",{combattre:2,refuser:1}],"colere+foi":["Sainte colère","il se dresse au nom de Dieu",{refuser:2,combattre:1}],"colere+ruse":["Rancune","il attend son heure",{ruser:2}],"colere+pitie":["Indignation","il prend la défense du faible",{donner:2,combattre:1}],
+ "foi+pitie":["Charité","il donne sans compter",{donner:2,prier:1}],"courage+foi":["Zèle","il avance, porté par sa foi",{prier:1,accepter:1,combattre:1}],"foi+ruse":["Prudence","il pèse chaque pas",{accepter:2,cacher:1}],"pitie+ruse":["Bonne ruse","il trompe pour protéger",{ruser:1,donner:1}],"courage+ruse":["Audace","il tente le coup",{ruser:1,combattre:1,accepter:1}],"courage+pitie":["Dévouement","il se donne pour les autres",{donner:2,combattre:1}],
+ "peur+peur":["Terreur","il ne pense plus qu'à fuir",{fuir:3}],"colere+colere":["Rage","il voit rouge",{combattre:3}],"foi+foi":["Ferveur","il prie de toute son âme",{prier:3}],"ruse+ruse":["Duplicité","il ment comme il respire",{ruser:3,cacher:1}],"pitie+pitie":["Abnégation","il s'oublie tout à fait",{donner:3}],"courage+courage":["Témérité","il se jette en avant",{combattre:3,accepter:1}],
+ "chagrin+foi":["Consolation","il cherche du réconfort dans la prière",{prier:2}],"chagrin+peur":["Accablement","il voudrait disparaître",{cacher:2,fuir:1}],"chagrin+colere":["Amertume","il dit non à tout",{refuser:3}],"chagrin+pitie":["Compassion","sa peine le rend doux aux autres",{donner:3}],"chagrin+ruse":["Repli","il se ferme sur lui-même",{cacher:2}],"chagrin+courage":["Résilience","il se relève",{accepter:3}],
+ "foi+honte":["Contrition","il veut réparer sa faute devant Dieu",{prier:2,donner:1}],"colere+honte":["Ressentiment","il en veut au monde",{refuser:2,combattre:1}],"courage+honte":["Réparation","il veut se racheter",{donner:2,accepter:1}],"honte+peur":["Fuite honteuse","il s'en va sans un mot",{fuir:3}],
+ "colere+orgueil":["Morgue","il toise tout le monde",{refuser:2,combattre:2}],"foi+orgueil":["Présomption","il se croit protégé du Ciel",{accepter:1,combattre:1}],"orgueil+peur":["Bravade","il fait le fier pour cacher sa peur",{combattre:2}],"orgueil+pitie":["Largesse","il donne pour qu'on le voie donner",{donner:2}],
+ "acedie+foi":["Sursaut","la prière le tire de sa torpeur",{prier:2}],"acedie+peur":["Abandon","il laisse faire",{fuir:1,accepter:2}],"acedie+courage":["Réveil","il secoue sa langueur",{accepter:2,combattre:1}],"acedie+colere":["Humeur noire","rien ne trouve grâce à ses yeux",{refuser:3}],
+ "desir+ruse":["Convoitise","il veut sa part, par tous les moyens",{ruser:3}],"desir+foi":["Tentation vaincue","il se détourne de ce qu'il désire",{prier:2,refuser:1}],"desir+pitie":["Partage","il partage ce qu'il voulait garder",{donner:2}],
+ "esperance+peur":["Courage tremblant","il avance malgré tout",{accepter:2}],"esperance+foi":["Confiance","il s'abandonne à la Providence",{accepter:2,prier:1}],
+ "courage+lassitude":["Dernier effort","il puise ce qui lui reste",{accepter:2}],"lassitude+peur":["Renoncement","il n'a plus la force de lutter",{fuir:2}],"foi+lassitude":["Patience","il offre sa fatigue",{accepter:1,prier:2}]};
+/* fusions rares : une fusion déjà faite qu'on fusionne encore */
+const RECETTE2={"charité+courage":["Sacrifice","il donnerait sa vie",{donner:4}],"confrontation+colere":["Furie","plus rien ne l'arrête",{combattre:4}],"esquive+ruse":["Ombre","il devient invisible",{cacher:4,ruser:1}],"prière+foi":["Extase","Dieu lui paraît tout proche",{prier:4}],"amertume+colere":["Vengeance","il rendra le mal pour le mal",{combattre:3,ruser:2}],"consolation+esperance":["Paix","une grande paix le prend",{accepter:3,prier:1}],"panique+peur":["Débandade","il court sans se retourner",{fuir:4}],"zèle+courage":["Ardeur","rien ne lui semble impossible",{combattre:2,accepter:2}],"charité+foi":["Sainteté","il ne voit plus que les autres",{donner:3,prier:2}],"rancune+ruse":["Machination","il tisse sa toile",{ruser:4}]};
+const TAGRX={fuir:[/fuir|courir|partir|quitter|repartir|passer (ton|son) chemin|continuer|t'éloigner|reprendre la route|rebrousser|renoncer|rentrer|t'en aller|juste une nuit/,2,/laisser|décliner|ne pas/,1],
+ cacher:[/cacher|caché|en cachette|discrètement|profil bas|ne rien voir|détourner|te taire|dissimul|faire le mort/,2,/semblant|la nuit/,1],
+ prier:[/pri(er|ère)|messe|bénédiction|bénir|vœu|église|chapelle|couvent|confess|cierge|relique|sanctuaire|dieu|pèlerinage/,2.5,/saint|moine|curé/,.8],
+ donner:[/donner|partager|aider|soigner|protéger|offrir|accueillir|recueillir|emmener|nourrir|héberger|loger|sauver|consoler|veiller|guérir|aumône|adopter/,2,/porter|pain/,.6],
+ combattre:[/chasser|frapper|tenir tête|défendre|battre|révoltés|au bâton|combattre|résister|t'engager|affronter|dénoncer|exiger|menacer|venger|punir|t'interposer|provoquer|insulter|duel/,2.2,/débattre|protester|refuser/,.8],
+ ruser:[/négocier|mentir|troquer|marchand|déguis|passer pour|renseigner|cacher tes|semblant|voler|tricher|soudoyer|corrompre|flatter|en cachette|ruse|piège|mendier/,2.2,/vendre|discuter|marchander/,1],
+ accepter:[/accepter|obéir|payer|suivre|rejoindre|rester|écouter|attendre|te reposer|travailler|acheter|sans discuter|te soumettre|patienter|recevoir/,1.6,/regarder/,.6],
+ refuser:[/refuser|décliner|refus|ne pas s'en mêler|garder|ignorer|dénoncer|tourner le dos/,2,/seul/,.5]};
+function emoTags(c){const l=String(fmt(c[0])).toLowerCase(),e=c[1]||{},t={};
+ for(const k in TAGRX){const [r1,w1,r2,w2]=TAGRX[k];if(r1.test(l))t[k]=(t[k]||0)+w1;else if(r2&&r2.test(l))t[k]=(t[k]||0)+w2}
+ const add=(k,v)=>t[k]=(t[k]||0)+v;
+ if(/rien à|n'as rien|nier|sans y croire|faire mine/.test(l)){delete t.prier;add("ruser",1.5);add("refuser",1)}
+ if(/avouer|pénitence|pieds nus|jeûn|pardon/.test(l))add("prier",1.8);
+ if(/céder|te rendre|supplier/.test(l))add("accepter",.8),add("cacher",.4);
+ if(typeof e.f==="number"&&e.f>0)add("prier",.4),add("donner",.4);if(typeof e.f==="number"&&e.f<0)add("ruser",.3),add("refuser",.3);
+ if(e.r==="±"||e.s==="±")add("combattre",.7);if(typeof e.b==="number"&&e.b>0)add("ruser",.5);if(typeof e.b==="number"&&e.b<0)add("accepter",.4);
+ if(typeof e.s==="number"&&e.s<=-10&&!(e.f>0))add("combattre",.3);if(typeof e.s==="number"&&e.s>=10)add("accepter",.3);
+ if(!Object.keys(t).length)t.accepter=.4;
+ const n=Math.sqrt(Object.values(t).reduce((a,v)=>a+v*v,0))||1;for(const k in t)t[k]/=n;return t}
+function emoState(){
+ if(P.emo&&GT(now())<P.emo.until)return P.emo;
+ const ev=P.pending?buildEvent(P.pending.ref):null,c=((ev&&(ev.c||ev.t))||"")+"";let k;
+ if(/Danger|Guerre|Massacre|Épidémie|Persécution|brigand|loup|Arrestation|soldats/i.test(c))k="peur";
+ else if(/Deuil|mort|Exécution|Famine/i.test(c))k="chagrin";
+ else if(P.s<30)k="lassitude";
+ else if(P.f<20)k=new Date(now()).getHours()>=11&&new Date(now()).getHours()<16?"acedie":"chagrin";
+ else if(P.r>75)k="orgueil";
+ else if(P.b<3)k="desir";
+ else k={prudent:"peur",pieux:"foi",audacieux:"courage",rusé:"ruse"}[P.temp]||"peur";
+ return {k,n:EMO[k][0],c:EMO[k][1],v:EMO[k][2],lvl:0}}
+function fuse(st,e){
+ const E=EMO[e],ad=(a,b)=>{const o={...a};for(const k in b)o[k]=(o[k]||0)+b[k];return o};
+ let r=st.lvl?RECETTE2[st.n.toLowerCase()+"+"+e]:null,lvl=2;
+ if(!r&&!st.lvl){r=RECETTE[[st.k,e].sort().join("+")];lvl=1}
+ const sc=(o,k)=>{const x={};for(const q in o)x[q]=o[q]*k;return x},v=ad(ad(sc(st.v,.55),E[2]),r?sc(r[2],1.3):{});
+ return r?{n:r[0],txt:r[1],v,lvl,c:lvl>1?"#f3d27a":E[1],rare:lvl>1}:{n:`${st.n} et ${E[0].toLowerCase()}`,txt:"il hésite, partagé",v,lvl:0,c:E[1]}}
+const accorde=t=>P.sexe==="F"?t.replace(/\bil\b/g,"elle").replace(/partagé\b/g,"partagée").replace(/le fier/g,"la fière"):t;
+function fuseChoice(ch,f){const T=ch.map(emoTags),m={};T.forEach(t=>{for(const k in t)m[k]=(m[k]||0)+t[k]/T.length});let best=0,bs=-1e9;T.forEach((t,i)=>{let sc=Math.random()*.15;for(const k of Object.keys(TAGRX))sc+=(f.v[k]||0)*((t[k]||0)-(m[k]||0));if(sc>bs){bs=sc;best=i}});return best}
+let fzBusy=false;
+function souffler(e,btn){
+ if(!P.pending||fzBusy)return;const ev=asEv(buildEvent(P.pending.ref),curNode(buildEvent(P.pending.ref))),st=emoState(),f=fuse(st,e),i=fuseChoice(ev.ch,f);
+ P.pending.fz=`tu lui as soufflé « ${EMO[e][0]} » ; avec ce qu'${g("il","elle")} ressentait (${st.n}) : ${f.n}`;
+ P.emo={k:e,n:f.lvl?f.n:EMO[e][0],c:f.c,v:f.v,lvl:f.lvl?1:0,until:GT(now())+12*3600e3};
+ (P.fusions=P.fusions||[]).push(f.n);
+ const box=$("fz");if(!box){answer(i);return}
+ {const a=btn.getBoundingClientRect(),z=box.querySelector(".fz-self i").getBoundingClientRect();btn.style.setProperty("--dx",(z.left+z.width/2-a.left-a.width/2)+"px");btn.style.setProperty("--dy",(z.top+z.height/2-a.top-a.height/2)+"px")}
+ fzBusy=true;box.classList.add("fzgo");btn.classList.add("pick");
+ const out=$("fzr");out.innerHTML=`<span class="fz-eq"><i style="--c:${st.c}">${esc(st.n)}</i> + <i style="--c:${EMO[e][1]}">${esc(EMO[e][0])}</i></span><b class="${f.rare?"rare":""}" style="--c:${f.c}">${esc(f.n)}</b><em>${esc(accorde(f.txt))}…</em><span class="fz-act">› ${esc(advice(fmt(ev.ch[i][0])))}</span>`;
+ const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ setTimeout(()=>out.classList.add("on"),reduce?0:520);
+ setTimeout(()=>{fzBusy=false;answer(i)},reduce?1600:2900);
+}
+function fusionUI(ev){
+ const st=emoState(),seed=(P.pending.at||0)%EMO_RARE.length,pal=[...EMO_BASE,EMO_RARE[seed]];
+ return `<div class="fz" id="fz"><p class="fz-q">Souffle-lui une émotion</p>
+ <div class="fz-self"><span>${esc(P.nom)} ressent</span><i style="--c:${st.c}">${esc(st.n)}</i>${EMO_DEF[st.k]&&!st.lvl?`<small>${esc(EMO_DEF[st.k])}</small>`:""}</div>
+ <div class="fz-pal">${pal.map(k=>`<button class="fz-t${EMO_RARE.includes(k)?" r":""}" data-e="${k}" style="--c:${EMO[k][1]}" ${EMO_DEF[k]?`title="${esc(EMO_DEF[k])}"`:""}>${esc(EMO[k][0])}</button>`).join("")}</div>
+ <div class="fz-res" id="fzr" aria-live="polite"></div>
+ <details class="fz-more"><summary>Ou lui dire exactement quoi faire</summary><div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(advice(fmt(c[0])))}</button>`).join("")}</div></details></div>`}
+
 function answer(i){
  if(!P.pending||P.done)return;
  {const wi=$("wi");if(wi)P.inputVal=wi.value}
@@ -1697,7 +1807,7 @@ function applyChoice(ev,i,mode,l){
  /* une halte de N jours fait vraiment passer N jours au calendrier, sans faire avancer la marche */
  if(more.day)passerJours(more.day);
  const who=kid()&&P.tut&&P.tut.alive&&!ev.orphan?tutTxt()+" a décidé : ":(ev.fate||small())?"Le destin a décidé : ":domStyle()?`Tu as agi comme d'habitude, en ${g(...STYLEADJ[domStyle()])} : `:"Tu as agi d'instinct : ";
- const how=mode==="dis"?`${P.nom} ne t'a pas écouté${g("","e")} et a choisi : `+label:mode==="you"?"ton conseil : "+label:mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
+ const how=mode==="dis"?`${P.nom} ne t'a pas écouté${g("","e")} et a choisi : `+label:mode==="you"?(P.pending&&P.pending.fz?P.pending.fz+" — "+label:"ton conseil : "+label):mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
  P.log.push({day:P.day,lieu:l,how,txt:(mode==="quiet"?fmt(ev.d())+" ":"")+txt+extra,k:mode==="you"?"":(mode==="auto"||mode==="dis")?"auto":"quiet"});
  P.last={label,txt:txt+extra,mode};
  const a=ca();
@@ -1797,6 +1907,7 @@ function secours(){const app=$("app");if(!app)return;lastSig="";
  app.querySelectorAll("[data-life]").forEach(b=>b.onclick=()=>{P=LIVES[+b.dataset.life];view=null;save();lastSig="";draw(true)});
  const nv=$("nv");if(nv)nv.onclick=()=>{view="new";P=null;lastSig="";draw(true)}}
 function draw0(force){
+ if(fzBusy)return;
  if(view==="carte"){if(!document.querySelector(".carte"))ouvrirCarte();return}
  if(!introSeen){app.innerHTML=`<section class="full"><h1>Le Pèlerin</h1>
    <p class="lt">Quelque part au Moyen Âge, une vie commence. Ce sera la tienne : un enfant qui traverse le pays, un pèlerin en route vers Compostelle, un forgeron dans sa forge, un curé dans sa paroisse… Une vie inventée, tirée au hasard, mais fidèle à son pays, à son époque et à ses légendes.</p>
@@ -1829,7 +1940,7 @@ function draw0(force){
   const ev0=buildEvent(P.pending.ref),node=curNode(ev0),ev=asEv(ev0,node),trail=P.pending.trail||[];
   const decider=kid()&&P.tut&&P.tut.alive?tutTxt()+" décidera pour "+(P.sexe==="F"?"elle":"lui"):(ev.fate||small())?"le destin décidera":`${P.nom} agira seul${g("","e")}`;
   body=`<div class="notif">${trail.length?"":`<p class="voice">« ${esc(voice(ev0))} »<small>— ${esc(P.nom)}</small></p>`}${trail.length?`<p class="said">${esc(fmt(ev0.d()))}</p>${trail.map(x=>`<p class="said">› ${esc(x)}</p>`).join("")}<p>${esc(fmt(typeof node.d==="function"?node.d():node.d))}</p>`:`<p class="lt">${esc(fmt(ev0.d()))}</p>`}
-   ${node.input?`<input id="wi" class="wi" maxlength="120" placeholder="${esc(node.input.ph)}" autocomplete="off">`:""}<div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(advice(fmt(c[0])))}</button>`).join("")}</div>
+   ${node.input?`<input id="wi" class="wi" maxlength="120" placeholder="${esc(node.input.ph)}" autocomplete="off">`:""}${node.input||ev.ch.length<2?`<div class="chs">${ev.ch.map((c,i)=>`<button data-i="${i}">${esc(advice(fmt(c[0])))}</button>`).join("")}</div>`:fusionUI(ev)}
    <div class="timer"><i id="tb"></i></div><div class="tnote" id="tn" data-d="${esc(decider)}"></div></div>`;
   try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
  } else body=`<p class="idle">${isNight()?`${esc(P.nom)} dort, ${voy()?"quelque part près de":"chez lui, à"} ${esc(place().n)}…`:!voy()?`${esc(WORK[P.goal?P.goal.k:"r85"])}, à ${esc(place().n)}…`:`${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…`}</p>`;
@@ -1843,6 +1954,7 @@ function draw0(force){
  const top=`<div class="topbar"><button id="mv" class="alt2">Mes vies</button><button id="ct" class="alt2">Carte</button>${others.map(([L,i])=>`<button data-life="${i}" class="call">⚑ ${esc(L.nom)} t'appelle</button>`).join("")}</div>`;
  app.innerHTML=top+`<details class="me"><summary>${portrait()}<span><b>${esc(P.nom)}</b><small id="hl">${esc(headline())}</small></span></summary>${fiche()}</details>${body}${journal()}`;
  app.querySelectorAll(".chs button").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+ app.querySelectorAll(".fz-t").forEach(b=>b.onclick=()=>{if($("fz").classList.contains("fzgo"))return;souffler(b.dataset.e,b)});
  const eb=$("epb");if(eb)eb.onclick=()=>{const v=($("ep").value||"").trim().slice(0,120);if(!v)return;P.epiDone=v;try{const h=heritageLoad();const l=h[h.length-1];if(l&&l.nom===P.nom){l.epi=v;flag("pelerin_heritage",JSON.stringify(h))}}catch(e){}save();lastSig="";draw(true)};
  const sl=$("sleep");if(sl)sl.onclick=()=>{sleepNow(now(),false);save();lastSig="";draw(true);syncNotifs()};
  const wk=$("wake");if(wk)wk.onclick=()=>{wakeUp(now(),true);save();lastSig="";draw(true);syncNotifs()};

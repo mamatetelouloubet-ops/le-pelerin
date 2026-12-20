@@ -52,3 +52,9 @@
 - Les longues haltes (prison 90 jours, armée 30 jours, hospitalité 120 jours) passent aussi d'un coup au lieu de bloquer le voyage pendant des semaines réelles.
 - Durées ajoutées aux choix qui en annonçaient une sans la compter : cheval contre une semaine (7), corvée (3), se cacher quelques jours (3), soldats qui repartent trois jours plus tard (3), fuir dans les bois (3), se louer quelques jours (3), shabbat (1), se cacher dans les bois pendant la guerre (2).
 - Test automatique ajouté dans outils/simulation.js (testTroisJours).
+
+## 20 décembre — essai de la fusion des émotions
+- À chaque événement à plusieurs choix, on ne choisit plus d'abord un bouton : on souffle une émotion (Peur, Colère, Foi, Ruse, Pitié, Courage, plus une émotion rare qui change : Honte, Orgueil, Désir, Espérance, Chagrin, Acédie).
+- Le personnage la mêle à ce qu'il ressent (selon l'événement, sa santé, sa foi, sa bourse, son tempérament, ou la fusion précédente pendant 12 h). 49 recettes nommées (Peur + Foi = Prière, Colère + Courage = Confrontation…) et 10 fusions rares en chaîne (Charité + Courage = Sacrifice, Amertume + Colère = Vengeance…).
+- La fusion décide du choix, d'après le sens de chaque choix et ses effets. Il peut toujours désobéir.
+- Les boutons classiques restent sous « Ou lui dire exactement quoi faire ». La chronique note « tu lui as soufflé… ».

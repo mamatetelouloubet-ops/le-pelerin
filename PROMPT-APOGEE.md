@@ -214,3 +214,28 @@ _(À compléter à chaque séance : date, chantier, notes de la grille, ce qui a
 - « Rester sur le dos de Esclarmonde » (élision ratée) : devient « Te faire porter encore ».
 
 **Priorités proposées à Mathieu** : 1) cohérence événement/personnage (âge, religion, sédentaire ou voyageur, sexe, métier) ; 2) répétitions et écriture ; 3) métiers ; 4) objectifs ; 5) histoire vécue ; 6) fusion (noms des chaînes). Puis le reste de l'ordre de la section 5.
+
+### Séance 2 — 22 décembre 2026 — Les six priorités (« FAIS TOUT »)
+**Cohérence événement / personnage** : nouvelle couche `adapt()` + `fits()` appliquée à chaque scène. Les vies sur place ne « reprennent plus la route » ; les juifs et musulmans ne reçoivent plus de curé, de reliques, de procession à suivre ni de Compostelle (une fête chrétienne devient « regarder passer le cortège de loin ») ; l'histoire est datée « en l'an … des chrétiens » pour eux ; les enfants ne témoignent plus aux procès et ne font plus de commerce ; les tout-petits n'ont que des réactions d'enfant ; 20 scènes de caractère réservées aux voyageurs ; coquilles et médailles de voyageur vendues seulement aux pèlerins ; dix scènes d'enfance nouvelles.
+**Répétitions et écriture** : générateur réécrit (titres tirés de la situation : « L'âne dans le fossé », « La bourse perdue »… ; variantes de réactions ; espacement par type de scène) ; dix scènes de village nouvelles (enterrement, naissance, mur mitoyen, colporteur, sécheresse, taille, maladie des bêtes, veillée, frère prêcheur après 1225, moulin) ; scènes du quotidien rangées par heure réelle (plus de « matin » avec les vêpres) et météo selon la saison ; « Ça tourne bien ! » remplacé par des conséquences concrètes ; la chronique montre ce que le personnage a fait quand il a vécu sans toi ; rêves et échos moins fréquents et variés ; accords des personnages rencontrés (« une jongleuse… pour elle »).
+**Métiers** : le moine devient cellérier en devenir dans son abbaye, la religieuse infirmière de son couvent (au lieu d'une paroisse et d'un clocher) ; 49 scènes de métier nouvelles (abbaye, couvent, curé, forge, terre, marchand, tisserande, guérisseuse, ménestrel, charpentier, veuve, mendiant, chevalier déchu, berger, apprenti), sans répétition avant d'avoir tout vu.
+**Objectifs** : plus de « foi à 70 » ni de chiffres de jeu ; délais plus longs ; formulations naturelles.
+**Histoire vécue** : chaque fait historique dit ce qu'il change ici et maintenant (pain plus cher, hommes levés pour la guerre, portes fermées…), selon qu'on vit sur place ou qu'on voyage.
+**Fusion** : une fusion déjà faite qu'on refusionne retombe sur une vraie recette au lieu d'un nom bancal.
+**Régression corrigée** : les choix « d'une journée » faisaient sauter un jour de plus au calendrier ; seules les haltes de 2 jours et plus le font.
+Simulation : 0 texte cassé, 0 écart de notifications, ~9,5 choix par jour. Vérification automatique des incohérences sur 29 vies : religion 0 vraie erreur, enfant 0, vie sur place 39 cas restants presque tous plausibles (un pèlerin de passage, une légende).
+
+| Axe | Avant | Après |
+|---|---|---|
+| Vérité | 6 | 7 |
+| Histoire vécue | 4 | 6 |
+| Personnages | 4 | 5 |
+| Attachement | 3 | 3 |
+| Relations | 3 | 3 |
+| Écriture | 4 | 6 |
+| Métiers | 3 | 6 |
+| Visuels | 6 | 6 |
+| Rythme | 5 | 7 |
+| Fiabilité | 6 | 7 |
+
+**Reste à faire (prochaines séances)** : personnages profonds (enfance, blessure, secret, voix), mémoire et échos plus riches, personnages secondaires récurrents et attachement, réécriture des scènes de voyage les plus faibles, sources à compléter dans `outils/verifications.md`, puis visuels.

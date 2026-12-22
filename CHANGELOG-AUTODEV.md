@@ -63,3 +63,6 @@
 - Nouvel outil `outils/chroniques.js` : écrit les chroniques complètes de vies simulées pour les relire.
 - Bilan noté dans PROMPT-APOGEE.md (journal de l'apogée).
 - Corrigé : fin brutale d'une vie sédentaire après un long séjour (régression du 19 déc.), accord « ne t'a pas écouté », élision « sur le dos de Esclarmonde ».
+
+## 22 décembre — Apogée, séance 2 : cohérence, écriture, métiers, objectifs, histoire, fusion
+Voir le détail dans PROMPT-APOGEE.md (journal, séance 2). 49 scènes de métier, 10 scènes de village, 10 scènes d'enfance, générateur réécrit, couche de cohérence âge/foi/voyage, objectifs sans chiffres, histoire qui touche la vie, rythme ~9,5 choix par jour.

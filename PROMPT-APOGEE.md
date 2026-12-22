@@ -185,3 +185,32 @@ Le chantier est fini quand chaque axe atteint 9.
 ## Journal de l'apogée
 
 _(À compléter à chaque séance : date, chantier, notes de la grille, ce qui a changé, ce qui reste, question pour Mathieu.)_
+
+### Séance 1 — 22 décembre 2026 — État des lieux général
+20 vies simulées (`outils/chroniques.js 20`, nouvel outil qui écrit les chroniques complètes), relues en partie comme un joueur.
+
+| Axe | Note | Pourquoi |
+|---|---|---|
+| Vérité | 6 | Événements datés relus le 19 déc. ; mais des scènes ne respectent pas le personnage (un marchand juif de Londres en 1220 se confie « au curé » et promet de revenir « après Compostelle » ; « la vie au village » à Londres). |
+| Histoire vécue | 4 | « L'histoire en marche » récite un fait puis colle une fin sans rapport (« Les foules ont soif. », « Comme tout le monde. »). Le fait ne touche pas la vie du personnage. |
+| Personnages | 4 | Identité tirée (métier, religion, tempérament) mais peu présente dans les textes ; motifs incohérents (une veuve « ancien marin »). |
+| Attachement | 3 | Peu de mémoire, peu de personnages secondaires nommés qui reviennent. |
+| Relations | 3 | Pas de toile de relations durable. |
+| Écriture | 4 | ~45 % des lignes de chronique se répètent dans une même vie (« Tu reprends la route. » ×142 sur 20 vies) ; titres génériques (« Une question » ~25 fois en 60 jours) ; météo contradictoire (« dans la fraîcheur du matin, par une chaleur lourde ») ; ton de jeu (« Ça tourne bien ! », « foi à 70 »). |
+| Métiers | 3 | Mêmes événements « Du travail », « Une affaire » pour tous les métiers. |
+| Visuels | 6 | Parchemin soigné, carte 3D ; page des ombres et visuels de fusion en attente. |
+| Rythme | 5 | ~8 choix par jour mais parfois 15 le premier jour ; un voyageur peut rester bloqué dans sa ville de départ. |
+| Fiabilité | 6 | Simulation propre ; une régression trouvée et corrigée (voir plus bas). |
+
+**Défauts graves repérés**
+1. **Incohérence entre l'événement et le personnage** : nourrissons qui témoignent à un procès, vont à la foire « vendre ce qu'ils ont produit » ; sédentaires à qui l'on propose « Refuser, le chemin t'attend » ; religion ignorée (juifs, musulmans, cathares reçoivent des scènes catholiques).
+2. **Répétitions** massives et textes génériques.
+3. **Objectifs mécaniques et trop faciles** (« Avoir 65 deniers en poche », atteint le jour même ; « foi à 70 »).
+4. **Fusion des émotions** : la fusion reste l'émotion du personnage pendant 12 h, donc les fusions suivantes donnent souvent des noms bancals (« Machination et foi », « Duplicité et ruse »).
+
+**Corrigé dans cette séance**
+- Régression du 19 déc. : un séjour de 120 jours (« Le seigneur curieux ») mettait fin d'un coup à une vie sédentaire (fin au 60ᵉ jour). La fin compte maintenant les jours vécus avec le joueur, et cet événement est réservé aux voyageurs.
+- « Ingrid ne t'a pas écoutée » : le « t' » désigne l'ange, l'accord se fait au masculin (« écouté »).
+- « Rester sur le dos de Esclarmonde » (élision ratée) : devient « Te faire porter encore ».
+
+**Priorités proposées à Mathieu** : 1) cohérence événement/personnage (âge, religion, sédentaire ou voyageur, sexe, métier) ; 2) répétitions et écriture ; 3) métiers ; 4) objectifs ; 5) histoire vécue ; 6) fusion (noms des chaînes). Puis le reste de l'ordre de la section 5.

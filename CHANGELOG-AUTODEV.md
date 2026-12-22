@@ -58,3 +58,8 @@
 - Le personnage la mêle à ce qu'il ressent (selon l'événement, sa santé, sa foi, sa bourse, son tempérament, ou la fusion précédente pendant 12 h). 49 recettes nommées (Peur + Foi = Prière, Colère + Courage = Confrontation…) et 10 fusions rares en chaîne (Charité + Courage = Sacrifice, Amertume + Colère = Vengeance…).
 - La fusion décide du choix, d'après le sens de chaque choix et ses effets. Il peut toujours désobéir.
 - Les boutons classiques restent sous « Ou lui dire exactement quoi faire ». La chronique note « tu lui as soufflé… ».
+
+## 22 décembre — Apogée, séance 1 : état des lieux
+- Nouvel outil `outils/chroniques.js` : écrit les chroniques complètes de vies simulées pour les relire.
+- Bilan noté dans PROMPT-APOGEE.md (journal de l'apogée).
+- Corrigé : fin brutale d'une vie sédentaire après un long séjour (régression du 19 déc.), accord « ne t'a pas écouté », élision « sur le dos de Esclarmonde ».

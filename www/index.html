@@ -775,7 +775,7 @@ const small=()=>ca()<7;
 const TE=[
  {tag:"Cheveux roux",need:()=>P.chev==="roux"&&ca()<55,t:"La couleur du diable",d:()=>`À ${place().n}, une vieille femme crache à tes pieds : « Les roux ont l'âme marquée par le Malin ! » Des villageois se rassemblent autour de toi.`,
   ch:[["Rabattre ta capuche et presser le pas",{r:-5},"On te laisse partir, mais personne ne voudra t'héberger ce soir."],["Faire un grand signe de croix devant tous",{f:+5,r:+5},"Le geste calme la foule. Le curé t'invite même à dîner."],["Te moquer de la vieille",{r:-15,s:-10},"Un caillou part de la foule. Puis un autre."]],auto:{prudent:0,pieux:1,audacieux:2,rusé:1}},
- {tag:"Peau noire",need:()=>P.peau==="noire"&&!small(),t:"Le seigneur curieux",d:()=>`Le seigneur de ${place().n} n'a jamais vu quelqu'un à la peau noire. Il veut te garder à sa cour tout l'hiver, comme une merveille à montrer à ses invités.`,
+ {tag:"Peau noire",need:()=>P.peau==="noire"&&!small()&&P.mode==="voy",t:"Le seigneur curieux",d:()=>`Le seigneur de ${place().n} n'a jamais vu quelqu'un à la peau noire. Il veut te garder à sa cour tout l'hiver, comme une merveille à montrer à ses invités.`,
   ch:[["Accepter l'hospitalité",{b:+15,s:+15,r:+5},"Tu as chaud, tu manges bien, mais on t'exhibe à chaque banquet. Le voyage prend des mois de retard.",{day:120}],["Refuser poliment et repartir",{r:-5},"Le seigneur est vexé, mais te laisse partir."],["Négocier un cheval contre une semaine de séjour",{b:+5,s:+10},"Marché conclu. Le cheval te fera gagner des jours.",{day:7}]],auto:{prudent:0,pieux:1,audacieux:1,rusé:2}},
  {tag:"Peau noire",need:()=>P.peau==="noire",t:"Les enfants du village",d:()=>`Toute une bande d'enfants te suit depuis ${place().n} en touchant tes mains pour voir si la couleur s'en va.`,
   ch:[["Rire et jouer avec eux",{r:+10},"Les mères, rassurées, t'offrent du pain."],["Les chasser",{r:-5},"Ils partent en criant. Les parents te regardent de travers."]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}},
@@ -823,7 +823,7 @@ const TE=[
  {tag:"Petit enfant",need:()=>small()&&P.tut&&P.tut.alive,t:"La fièvre de l'enfance",d:()=>`À ${place().n}, tu brûles de fièvre et tu ne cesses de pleurer. ${tutTxt().replace(/^./,c=>c.toUpperCase())} ne sait plus quoi faire.`,
   ch:[["Être porté{e} à l'hôpital des pèlerins",{s:+10,b:-4},"Les frères te baignent dans l'eau tiède et prient près de toi."],["Être confié{e} à une guérisseuse",{s:"±",b:-2},"Des herbes, une prière, un fil rouge noué au poignet…"],["Continuer la route dans ses bras",{s:-20},"Tu dors, ou tu ne dors pas, contre son épaule."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1},who:true},
  {tag:"Petit enfant",need:()=>small()&&P.tut&&P.tut.alive,t:"Les premiers pas",d:()=>`Sur le chemin après ${place().n}, tu veux marcher toi-même, comme les grands pèlerins.`,
-  ch:[["Marcher jusqu'au prochain calvaire",{f:+5,r:+5},"Les pèlerins t'applaudissent. Tu tombes, tu te relèves."],["Rester sur le dos de {tut}",{s:+5},"Tu regardes le monde de haut."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
+  ch:[["Marcher jusqu'au prochain calvaire",{f:+5,r:+5},"Les pèlerins t'applaudissent. Tu tombes, tu te relèves."],["Te faire porter encore",{s:+5},"Juché{e} sur un dos solide, tu regardes le monde de haut."]],auto:{prudent:1,pieux:0,audacieux:0,rusé:1}},
  {tag:"Enfance",need:()=>kid()&&!small(),t:"Perdu{e} dans la foule",d:()=>`Au marché de ${place().n}, tu lâches la main de ${tutTxt()||"ton groupe"} et tu te retrouves seul{e} au milieu de la foule.`,
   ch:[["Attendre près de l'église",{f:+5},"On finit par te retrouver, assis{e} sur les marches."],["Suivre un marchand qui te promet de t'aider",{r:"±"},"Il a l'air gentil… mais qui sait ?"],["Crier son nom à pleins poumons",{r:-5},"Tout le marché rit. Mais on te retrouve."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}},
  {tag:"Enfance",need:()=>kid()&&!small(),t:"Les enfants du pays",d:()=>`Des enfants de ${place().n} gardent des cochons au bord du chemin. Ils te proposent de jouer à la soule avec une vessie de porc.`,
@@ -1151,7 +1151,8 @@ const NEXT=[
 ];
 function checkGoal(){
  if(P.done)return;
- if(P.day>=60){const d=P.missions||0;P.done=true;P.pending=null;P.log.push({day:P.day,lieu:place().n,how:"une vie",txt:`Les années passent à ${place().n}. ${d?`Tu as accompli ${d} grand${d>1?"s":""} objectif${d>1?"s":""} de ta vie.`:"Tu n'as pas accompli tout ce que tu espérais."} Tu as vécu ta vie, jour après jour, comme tant d'autres avant toi.`,k:""});return}
+ if(P.day-Math.round((P.skip||0)/DAY())>=60){   /* 60 jours vécus avec le joueur ; les jours passés d'un coup ne comptent pas */
+ const d=P.missions||0;P.done=true;P.pending=null;P.log.push({day:P.day,lieu:place().n,how:"une vie",txt:`Les années passent à ${place().n}. ${d?`Tu as accompli ${d} grand${d>1?"s":""} objectif${d>1?"s":""} de ta vie.`:"Tu n'as pas accompli tout ce que tu espérais."} Tu as vécu ta vie, jour après jour, comme tant d'autres avant toi.`,k:""});return}
  if(!P.goal||voy())return;
  if(goalVal()>=P.goal.need&&P.day-(P.missionStart||1)>=8){
   P.missions=(P.missions||0)+1;P.f=Math.min(100,P.f+10);P.r=Math.min(100,P.r+10);
@@ -1807,7 +1808,7 @@ function applyChoice(ev,i,mode,l){
  /* une halte de N jours fait vraiment passer N jours au calendrier, sans faire avancer la marche */
  if(more.day)passerJours(more.day);
  const who=kid()&&P.tut&&P.tut.alive&&!ev.orphan?tutTxt()+" a décidé : ":(ev.fate||small())?"Le destin a décidé : ":domStyle()?`Tu as agi comme d'habitude, en ${g(...STYLEADJ[domStyle()])} : `:"Tu as agi d'instinct : ";
- const how=mode==="dis"?`${P.nom} ne t'a pas écouté${g("","e")} et a choisi : `+label:mode==="you"?(P.pending&&P.pending.fz?P.pending.fz+" — "+label:"ton conseil : "+label):mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
+ const how=mode==="dis"?`${P.nom} ne t'a pas écouté et a choisi : `+label:mode==="you"?(P.pending&&P.pending.fz?P.pending.fz+" — "+label:"ton conseil : "+label):mode==="auto"?"sans réponse de ta part — "+who+label:"vécu sans toi — "+fmt(ev.t);
  P.log.push({day:P.day,lieu:l,how,txt:(mode==="quiet"?fmt(ev.d())+" ":"")+txt+extra,k:mode==="you"?"":(mode==="auto"||mode==="dis")?"auto":"quiet"});
  P.last={label,txt:txt+extra,mode};
  const a=ca();

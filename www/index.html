@@ -757,6 +757,7 @@ function makePilgrim(regName){
   if(!pilgrim&&an>=14)p.why=pick([`chercher du travail à ${city(p.dest)}, où l'on dit qu'on paie bien les bras`,`rejoindre de la famille installée à ${city(p.dest)}`,`fuir ton village, où l'on te veut du mal, jusqu'à ${city(p.dest)}`,`accompagner un convoi de marchands jusqu'à ${city(p.dest)}`,`tenter ta chance à ${city(p.dest)}`]);
   if(an<14&&!pilgrim)p.dest=rnd(3,7);
  }
+ p.ame=genAme(p);p.gens=genGens(p);
  if(p.mode==="sed"){setMission(p);p.missionStart=1;p.why=p.goal.txt.charAt(0).toLowerCase()+p.goal.txt.slice(1);p.comps=[]}
  p.trust=50;
  p.rs=(_rand()*4294967296)|0;
@@ -1041,7 +1042,8 @@ function dreamEvent(v,sp){
  if(sp&&SP[sp])d=SP[sp];
  const PRI=voy()?["Tu pries longtemps, à genoux dans l'herbe mouillée.","Tu murmures une prière avant même de te relever.","Tu restes un moment immobile, les mains jointes, dans la fraîcheur de l'aube."]:["Tu pries longtemps, à genoux près de ta couche.","Tu murmures une prière avant même de te lever.","Tu restes assis{e} au bord du lit, les mains jointes, jusqu'aux premières cloches."];
  const RAC=nonChr()?["On t'écoute, on hoche la tête, on soupire.","Une vieille femme te dit que ce rêve annonce un voyage.","On rit de toi, gentiment."]:["On t'écoute, on hoche la tête, on se signe.","Une vieille femme te dit que ce rêve annonce un voyage.","On rit de toi, gentiment, puis on se signe quand même."];
- return {c:"Rêve",t:pick2(v,["Au réveil","Un rêve","La nuit dernière"]),d:()=>`${d}`,ch:[["Y voir un présage et prier",{f:+8},pick2(v,PRI)],["Raconter ton rêve à quelqu'un",{r:+3},pick2(v>>1,RAC)],["N'y plus penser",{},voy()?"Le jour se lève. La route t'attend.":"Le jour se lève. L'ouvrage t'attend."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}};
+ const dd=P.ame&&v%3===0?(vuA("blessure")&&v%2?`Tu as rêvé de ${ame("blessure")}. Au réveil, tes joues sont mouillées.`:`Tu as rêvé de ${ame("enfance")}. Tu te réveilles avec un sourire que tu n'avais plus.`):d;
+ return {c:"Rêve",t:pick2(v,["Au réveil","Un rêve","La nuit dernière"]),d:()=>`${dd}`,ch:[["Y voir un présage et prier",{f:+8},pick2(v,PRI)],["Raconter ton rêve à quelqu'un",{r:+3},pick2(v>>1,RAC)],["N'y plus penser",{},voy()?"Le jour se lève. La route t'attend.":"Le jour se lève. L'ouvrage t'attend."]],auto:{prudent:0,pieux:0,audacieux:2,rusé:1}};
 }
 /* --- 4. Lettres --- */
 function letterOffer(){
@@ -1065,7 +1067,93 @@ function heritageEvent(h){
  return {c:"Héritage",t:"Une tombe au bord du chemin",d:()=>`Près de ${n}, une croix de bois porte un nom à demi effacé : ${h.nom}, mort${h.sx==="F"?"e":""} sur le chemin en ${h.year}. Au pied de la croix, quelqu'un a laissé ${h.obj}.${h.epi?` Sous le nom, une inscription : « ${h.epi} ».`:""}`,
   ch:[[`Prier pour ${lui}`,{f:+12},"Il te semble entendre un merci dans le vent."],["Prendre l'objet pour finir son voyage",{f:+5,r:+5},`Tu porteras ${h.obj} jusqu'à Compostelle, pour ${lui}.`,{item:"souvenir"}],["Passer ton chemin",{},"La croix disparaît derrière toi."]],auto:{prudent:0,pieux:0,audacieux:1,rusé:1}};
 }
+
+/* ===================== L'âme : ce que le personnage porte en lui (séance 3 de l'apogée) ===================== */
+/* chaque entrée : [à la 2e personne, à la 1re personne, émotion liée] */
+const AME={
+ enfance:[["l'odeur du pain que ta mère cuisait le samedi","l'odeur du pain que ma mère cuisait le samedi"],["le jour où ton père t'a hissé{e} sur ses épaules pour voir passer un évêque","le jour où mon père m'a hissé{e} sur ses épaules pour voir passer un évêque",0,1],["la rivière où tu pêchais des écrevisses avec ton frère","la rivière où je pêchais des écrevisses avec mon frère"],["la vieille chanson que ta grand-mère fredonnait en filant","la vieille chanson que ma grand-mère fredonnait en filant"],["l'hiver où la neige a recouvert la maison jusqu'au toit","l'hiver où la neige a recouvert la maison jusqu'au toit"],["le chien jaune qui te suivait partout","le chien jaune qui me suivait partout"],["les nuits d'été à dormir dans le foin, à compter les étoiles","les nuits d'été à dormir dans le foin, à compter les étoiles"]],
+ blessure:[["la mort de ta petite sœur, emportée par la fièvre en trois jours","la mort de ma petite sœur, emportée par la fièvre en trois jours","chagrin"],["le jour où ton père t'a chassé{e} de la maison","le jour où mon père m'a chassé{e} de la maison","colere"],["la maison de ton enfance, brûlée une nuit d'hiver","la maison de mon enfance, brûlée une nuit d'hiver","chagrin"],["l'ami que tu as trahi pour sauver ta peau","l'ami que j'ai trahi pour sauver ma peau","honte"],["l'amour qu'on t'a interdit d'épouser","l'amour qu'on m'a interdit d'épouser","chagrin"]],
+ desir:[["qu'on se souvienne de ton nom après ta mort","qu'on se souvienne de mon nom après ma mort"],["revoir la mer, une fois avant de mourir","revoir la mer, une fois avant de mourir"],["avoir une maison à toi, avec un vrai toit de tuiles","avoir une maison à moi, avec un vrai toit de tuiles"],["être pardonné{e}","être pardonné{e}"],["apprendre à lire","apprendre à lire"],["voir de tes yeux une grande cathédrale","voir de mes yeux une grande cathédrale",0,0,1]],
+ peur:[["mourir seul{e}, loin des tiens","mourir seul{e}, loin des miens","peur"],["l'eau profonde","l'eau profonde","peur"],["le noir des bois","le noir des bois","peur"],["qu'on découvre ton secret","qu'on découvre mon secret","honte"],["devenir comme ton père","devenir comme mon père","colere"],["la faim, comme pendant l'hiver de tes dix ans","la faim, comme pendant l'hiver de mes dix ans","peur"]],
+ secret:[["une fois, tu as volé l'argent d'une quête, et tu ne l'as jamais rendu","une fois, j'ai volé l'argent d'une quête, et je ne l'ai jamais rendu",0,0,1],["tu ne sais pas lire, et tu fais semblant depuis des années","je ne sais pas lire, et je fais semblant depuis des années"],["tu as un enfant, quelque part, que tu n'as jamais vu","j'ai un enfant, quelque part, que je n'ai jamais vu"],["tu as menti sous serment pour sauver ton frère","j'ai menti sous serment pour sauver mon frère"],["certaines nuits, tu doutes de Dieu","certaines nuits, je doute de Dieu"]],
+ enfK:[["les genoux de ta mère, quand tu étais tout petit{e}","les genoux de ma mère, quand j'étais tout petit{e}"],["le chien jaune qui te suivait partout","le chien jaune qui me suivait partout"],["la chanson que ta grand-mère te chantait","la chanson que ma grand-mère me chantait"]],
+ blesK:[["la mort de ta mère, l'hiver dernier","la mort de ma mère, l'hiver dernier","chagrin"],["la faim de l'hiver dernier","la faim de l'hiver dernier","peur"],["les coups que tu as reçus pour une faute que tu n'avais pas faite","les coups que j'ai reçus pour une faute que je n'avais pas faite","colere"]],
+ desK:[["avoir des souliers à toi","avoir des souliers à moi"],["manger à ta faim tous les jours","manger à ma faim tous les jours"],["devenir écuyer, et un jour chevalier","devenir écuyer, et un jour chevalier"],["avoir un chien à toi","avoir un chien à moi"]],
+ peurK:[["les loups","les loups","peur"],["le noir","le noir","peur"],["qu'on t'abandonne","qu'on m'abandonne","peur"]],
+ secK:[["tu as cassé la cruche de la maison et accusé le chat","j'ai cassé la cruche de la maison et accusé le chat"],["tu caches une pièce sous une pierre, derrière la maison","je cache une pièce sous une pierre, derrière la maison"],["c'est toi qui as laissé sortir les poules du voisin","c'est moi qui ai laissé sortir les poules du voisin"]]
+};
+function genAme(p){const K=p.an<14,nc=p.rel==="juif"||p.rel==="musulman";const pk=a=>{const b=a.filter(e=>!(nc&&e[4]));return b[Math.floor(Math.random()*b.length)]};
+ return {enfance:pk(K?AME.enfK:AME.enfance),blessure:pk(K?AME.blesK:AME.blessure),desir:pk(K?AME.desK:AME.desir),peur:pk(K?AME.peurK:AME.peur),secret:pk(K?AME.secK:AME.secret),vu:[]}}
+const ame=k=>P.ame&&P.ame[k]?fmt(P.ame[k][0]):"";
+const ameJe=k=>P.ame&&P.ame[k]?fmt(P.ame[k][1]):"";
+const vuA=k=>P.ame&&P.ame.vu.includes(k);
+const accP=t=>typeof t==="string"?t.replace(/\{Le\}/g,g("Le","La")).replace(/\{Il\}/g,g("Il","Elle")).replace(/\{il\}/g,g("il","elle")).replace(/\{lui\}/g,g("lui","elle")).replace(/\{le\}/g,g("le","la")).replace(/\{x\}/g,g("","e")):t;
+/* les confidences : le personnage se livre à son ange, peu à peu */
+const CONF=[
+ {k:"enfance",j:2,t:"Un souvenir",d:x=>`Le soir tombe. ${P.nom} parle tout bas : « Tu sais à quoi je pense, certains soirs ? À ${x}. »`,ch:[["L'écouter raconter",{f:+3},"{Il} parle longtemps, les yeux dans le vague. Puis {il} sourit."],["Lui dire que ce temps reviendra",{f:+5},"« Tu crois ? » {Il} veut te croire."],["Le ramener au présent",{r:+2},"{Il} soupire, et retourne à ce qu'{il} faisait."]]},
+ {k:"desir",j:6,t:"Ce qu'il voudrait",d:x=>`${P.nom} te confie, presque gêné${g("","e")} : « Si je pouvais avoir une seule chose, ce serait ${x}. Tu trouves ça bête ? »`,ch:[["L'encourager",{r:+3},"« Alors j'y arriverai. » {Il} le dit pour {lui}-même."],["Lui dire que Dieu y pourvoira",{f:+5},"{Il} hoche la tête, à moitié convaincu{x}."],["Lui dire de ne pas rêver",{f:-3},"{Il} se tait. Tu l'as blessé{x}."]]},
+ {k:"blessure",j:11,t:"La blessure",d:x=>`Cette nuit, ${P.nom} ne dort pas. « Je ne t'ai jamais parlé de ${x}. Je n'en parle à personne. »`,ch:[["{Le} consoler",{f:+5},"{Il} pleure, enfin. Ça faisait des années."],["Lui dire d'être fort{x}",{s:+3},"{Il} serre les dents. {Il} garde tout en dedans."],["Lui dire de pardonner",{f:+8},"« Pardonner… » Le mot reste longtemps entre vous."]]},
+ {k:"peur",j:17,t:"Sa peur",d:x=>`${P.nom} regarde l'obscurité. « Ce qui me fait le plus peur ? ${x.charAt(0).toUpperCase()+x.slice(1)}. »`,ch:[["Lui promettre de veiller sur {lui}",{f:+5},"« Tu me le promets ? » {Il} dort mieux, cette nuit-là."],["Lui dire d'affronter sa peur",{r:+3},"{Il} ne répond pas. Mais {il} y pense."]]},
+ {k:"secret",j:25,t:"Le secret",d:x=>`${P.nom} hésite longtemps. « Il faut que je te dise quelque chose. Personne ne le sait : ${x}. »`,ch:[["Lui conseiller de l'avouer",{f:+10,r:"±"},"{Il} se lève, la gorge serrée, et va trouver quelqu'un…"],["Lui conseiller de réparer en silence",{f:+5,b:-3},"{Il} trouve un moyen. Personne ne saura. {Il}, si."],["Lui dire de garder ça pour {lui}",{f:-3},"« Tu as raison. » Mais ça le ronge."]]}
+];
+function confEvent(ref){const C=CONF.find(c=>c.k===ref.k),x=ameJe(ref.k);
+ return {c:"Confidence",t:C.k==="desir"?g("Ce qu'il voudrait","Ce qu'elle voudrait"):C.t,d:()=>C.d(x),ch:C.ch.map(c=>[accP(c[0]),c[1],accP(c[2]),{...(c[3]||{}),conf:C.k}]),auto:{prudent:0,pieux:1,audacieux:1,rusé:0}}}
+
+/* ===================== Les gens de sa vie : deux personnes qui reviennent, en quatre temps ===================== */
+const ARCS={
+ proche:[ /* l'épouse, le mari, la sœur, le frère, l'ami d'enfance — sur place */
+  {t:N=>`${N.nom} rentre tard`,d:N=>`${N.nom}, ${N.role}, rentre à la nuit tombée, sans un mot, les yeux rouges.`,ch:[["Lui demander ce qui ne va pas",{f:+3},"{N} finit par parler. Ça l'apaise.",{lien:1}],["Ne rien demander",{},"{N} se couche sans un mot. Le silence est lourd."],["Lui reprocher l'heure",{r:+2},"{N} claque la porte du cellier.",{lien:-1}]]},
+  {t:N=>`${N.nom} est malade`,d:N=>`${N.nom} brûle de fièvre depuis deux jours. {Np} ne te reconnaît plus par moments.`,ch:[["{Nle} veiller jour et nuit",{s:-8,f:+5},"Au troisième matin, {N} ouvre les yeux et te serre la main.",{lien:1}],["Payer la guérisseuse",{b:-4},"Elle prépare une décoction amère. La fièvre tombe lentement.",{lien:1}],["Continuer ton ouvrage, la vie ne s'arrête pas",{b:+2},"{N} guérit seul{N_e}. Mais {Np} s'en souviendra.",{lien:-1}]]},
+  {t:N=>`Ce que ${N.nom} cachait`,d:N=>`${N.nom} t'avoue une dette contractée en secret auprès d'un usurier. Le terme approche.`,ch:[["Pardonner et payer ensemble",{b:-6},"Vous comptez les pièces sur la table, en silence. Puis {N} pleure.",{lien:1}],["T'emporter",{r:-3},"Les voisins ont tout entendu.",{lien:-1}],["Aider à négocier un délai",{r:"±"},"Vous allez ensemble chez l'usurier…",{lien:1}]]}
+ ],
+ voisin:[ /* un voisin rival — sur place */
+  {t:N=>`${N.nom}, le voisin`,d:N=>`${N.nom} a déplacé la borne entre vos deux champs, d'un pas. Tout le monde l'a vu.`,ch:[["Aller lui parler",{r:"±"},"{N} te reçoit les bras croisés…",{lien:0}],["Remettre la borne la nuit",{r:+2},"Au matin, {N} trouve la borne à sa place. Il ne dit rien.",{lien:-1}],["Laisser faire, pour la paix",{f:+5},"Un pas de terre contre la paix. {N} en a l'air gêné.",{lien:1}]]},
+  {t:N=>`L'orage chez ${N.nom}`,d:N=>`L'orage a couché le toit de la grange de ${N.nom}. Ses gerbes vont pourrir.`,ch:[["L'aider à rentrer ses gerbes",{s:-8},"Vous travaillez côte à côte sous la pluie. {N} ne sait pas quoi dire.",{lien:2}],["Lui prêter ta bâche, sans plus",{r:+3},"{N} marmonne un merci.",{lien:1}],["Rester chez toi",{},"Chacun ses malheurs."]]},
+  {t:N=>`Le fils de ${N.nom}`,d:N=>`Le fils de ${N.nom} a été pris à voler dans ton cellier. ${N.nom} vient te supplier de ne pas le dénoncer au bailli.`,ch:[["Pardonner à l'enfant",{f:+8},"L'enfant te rapporte tout, et une poule en plus.",{lien:2}],["Exiger réparation",{b:+3},"{N} paie, les dents serrées.",{lien:0}],["Le dénoncer au bailli",{r:+3},"L'enfant est fouetté sur la place. {N} ne te regarde plus.",{lien:-2}]]}
+ ],
+ route:[ /* un compagnon de route — en voyage */
+  {t:N=>`${N.nom}, de ${N.de}`,d:N=>`À l'étape, ${N.nom}, ${N.role} venu de ${N.de}, partage son feu avec toi. Il connaît des chansons de chez lui.`,ch:[["Partager ton pain",{s:-2,f:+3},"Vous parlez jusqu'à ce que le feu s'éteigne.",{lien:1}],["Rester sur tes gardes",{},"Tu dors d'un œil. {N} aussi, peut-être."]]},
+  {t:N=>`La dispute avec ${N.nom}`,d:N=>`${N.nom} veut prendre un raccourci par la montagne. Tu as entendu dire que le passage est dangereux.`,ch:[["Le suivre",{s:"±"},"Vous montez ensemble dans les cailloux…",{lien:1}],["Le laisser partir seul",{},"{N} hausse les épaules et s'en va.",{lien:-1}],["Le convaincre de rester",{r:+3},"{N} grogne, puis reste. Le lendemain, on apprend qu'un éboulement a fermé le passage.",{lien:2}]]},
+  {t:N=>`${N.nom} dans la nuit`,d:N=>`Des rôdeurs tournent autour de votre feu. ${N.nom} serre son bâton et te regarde.`,ch:[["Faire front avec lui",{s:-5,r:+5},"Deux bâtons, deux voix : les rôdeurs filent.",{lien:2}],["Fuir et le laisser",{s:+2},"Tu cours. Derrière toi, des cris.",{lien:-2}],["Leur offrir à manger",{b:-2,f:+5},"Les rôdeurs mangent, et s'en vont sans rien prendre.",{lien:1}]]}
+ ],
+ ami:[ /* l'ami d'enfance — enfants */
+  {t:N=>`${N.nom}`,d:N=>`${N.nom}, ${N.role}, t'attend derrière la haie avec un bâton taillé en épée. « On joue aux chevaliers ? »`,ch:[["Jouer jusqu'au soir",{s:-2},"Vous rentrez couverts de boue, invaincus.",{lien:1}],["Dire que tu dois travailler",{},"{N} repart en traînant son épée."]]},
+  {t:N=>`${N.nom} accusé{N_e}`,d:N=>`On accuse ${N.nom} d'avoir volé des œufs. Tu sais que ce n'est pas vrai : tu étais avec {Nl}.`,ch:[["Le dire aux grands",{r:"±"},"Tous les regards se tournent vers toi…",{lien:2}],["Te taire",{f:-5},"{N} est puni{N_e}. {Np} te regarde, sans comprendre.",{lien:-2}]]},
+  {t:N=>`Le départ de ${N.nom}`,d:N=>`La famille de ${N.nom} s'en va vivre ailleurs. Demain à l'aube, la charrette partira.`,ch:[["Lui donner ton plus beau caillou",{f:+3},"{N} le serre dans son poing. « Je reviendrai. »",{lien:1}],["Courir derrière la charrette",{s:-3},"Tu cours jusqu'au bout du chemin. {N} te fait signe jusqu'au tournant.",{lien:1}]]}
+ ]
+};
+/* le quatrième temps dépend de ce que tu as soufflé */
+function arcFin(N){const ok=N.lien>=2,mort=!ok&&N.type!=="voisin"&&N.mortHasard;
+ if(N.type==="voisin")return ok?{t:`La paix avec ${N.nom}`,d:`${N.nom} frappe à ta porte avec un jambon. « Pour les jours où on s'est mal compris. » Vous buvez ensemble jusqu'à la nuit.`,ch:[["Trinquer",{r:+5,f:+5},"Un voisin qui devient un ami : c'est rare, et c'est précieux.",{fin:1}]]}:{t:`La haine de ${N.nom}`,d:`${N.nom} répand des calomnies sur toi au marché. Les gens commencent à te regarder de travers.`,ch:[["Aller lui parler une dernière fois",{r:"±"},"Vous vous faites face, devant tout le monde…",{fin:1}],["Laisser dire",{r:-5},"La vérité finit toujours par se savoir. Peut-être.",{fin:1}]]};
+ if(N.type==="route")return ok?{t:`Adieu, ${N.nom}`,d:`Vos routes se séparent. ${N.nom} te serre dans ses bras : « Je prierai pour toi à chaque étape. »`,ch:[["Lui donner ta médaille",{f:+5},"Il la passe à son cou. Tu ne le reverras jamais, mais il ne t'oubliera pas.",{fin:1}],["Promettre de le retrouver un jour",{r:+3},"Vous vous retournez tous les deux, au tournant du chemin.",{fin:1}]]}:{t:`${N.nom} est parti`,d:`Au réveil, la place de ${N.nom} près du feu est vide. Ta gourde aussi a disparu.`,ch:[["Le maudire",{f:-3},"Tu l'aimais bien, pourtant.",{fin:1}],["Lui pardonner",{f:+5},"Il en avait plus besoin que toi, sans doute.",{fin:1}]]};
+ if(N.type==="ami")return ok?{t:`Des nouvelles de ${N.nom}`,d:`Un colporteur t'apporte un caillou poli, et ces mots : « De la part de ${N.nom}, qui pense à toi. »`,ch:[["Le garder sur ton cœur",{f:+8},"Tu le serres chaque soir avant de dormir.",{fin:1}]]}:{t:`${N.nom} t'a oublié{x}`,d:`On dit que ${N.nom} a de nouveaux amis, là-bas.`,ch:[["Pleurer un bon coup",{s:-2},"Ça passe. Pas tout à fait.",{fin:1}]]};
+ return mort?{t:`${N.nom}`,d:`Au matin, ${N.nom} ne s'est pas réveillé{N_e}. La maison est silencieuse comme jamais.`,ch:[["Lui fermer les yeux",{f:+3},"Tu restes longtemps assis{x} près du lit.",{fin:1,mortN:1}],["Sortir marcher, seul{x}",{s:-3},"Tu marches jusqu'au soir, sans rien voir.",{fin:1,mortN:1}]]}
+  :ok?{t:`Un soir avec ${N.nom}`,d:`Devant la porte, ${N.nom} pose sa tête sur ton épaule. « On a eu de la chance, toi et moi. »`,ch:[["Lui prendre la main",{f:+8,s:+5},"Le soleil se couche. Vous ne dites rien. Il n'y a rien à dire.",{fin:1}]]}
+  :{t:`${N.nom} s'en va`,d:`${N.nom} fait son baluchon. « Je vais chez ma sœur. Je ne sais pas si je reviendrai. »`,ch:[["{Nle} retenir",{r:"±"},"Tu {nle} prends par le bras…",{fin:1}],["Le laisser partir",{f:-5},"La porte se referme. La maison est trop grande, maintenant.",{fin:1}]]};
+}
+const ROLES={proche:{H:[["sa femme","F"],["son frère","H"],["sa sœur","F"],["son ami d'enfance","H"]],F:[["son mari","H"],["sa sœur","F"],["son frère","H"],["son amie d'enfance","F"]]},voisin:[["voisin","H"]],route:[["pèlerin","H"],["colporteur","H"],["tailleur de pierre","H"]],ami:[["ton meilleur ami","H"],["ta meilleure amie","F"]]};
+function genGens(p){if(p.an<7)return [];const src=p.far?null:R[p.reg].pop,nm=sx=>src?nameFrom(src,sx,p.rel):(sx==="F"?"Maria":"Pere");const out=[];
+ const mk=(type,role,sx,extra)=>({type,role,sx,nom:nm(sx).split(" ")[0],lien:0,beat:0,next:type==="ami"||type==="proche"?rnd(3,5):rnd(6,9),mortHasard:Math.random()<.35,...extra});
+ if(p.an<14){const [r,sx]=pick(ROLES.ami);out.push(mk("ami",r,sx))}
+ else{const L=ROLES.proche[p.sexe].filter(([r])=>!(/femme|mari/.test(r)&&(/moine|religieuse|clerc|veuve|oblat/.test(p.metier)||p.an<16)));const [r,sx]=pick(L);out.push(mk("proche",(p.sexe==="H"?r.replace("sa ","ta ").replace("son ","ton "):r.replace("sa ","ta ").replace("son ","ton ")),sx));
+  if(p.mode==="voy"){const [r2,s2]=pick(ROLES.route);out.push(mk("route",r2,s2,{de:pick(["Bayonne","Limoges","Gand","Cahors","Pampelune","Nevers"])}))}
+  else out.push(mk("voisin","voisin","H"))}
+ return out}
+function pnEvent(ref){const N=P.gens[ref.i];if(!N)return null;const T=N.type==="proche"&&P.mode==="voy"?null:N.type;
+ const accN=x=>typeof x==="string"?accP(x.replace(/\{N\}/g,N.nom).replace(/\{Np\}/g,N.sx==="F"?"Elle":"Il").replace(/\{Nl\}/g,N.sx==="F"?"elle":"lui").replace(/\{N_e\}/g,N.sx==="F"?"e":"").replace(/\{Nle\}/g,N.sx==="F"?"La":"Le").replace(/\{nle\}/g,N.sx==="F"?"la":"le")):x;
+ const E=N.beat>=3?arcFin(N):ARCS[N.type][N.beat];
+ const t=typeof E.t==="function"?E.t(N):E.t,d=typeof E.d==="function"?E.d(N):E.d;
+ return {c:"Les tiens",t:accN(t),d:()=>accN(d),ch:E.ch.map(c=>[accN(c[0]),c[1],accN(c[2]),{...(c[3]||{}),pn:ref.i}]),auto:{prudent:0,pieux:0,audacieux:0,rusé:0}}}
+/* le joueur se souvient pour le personnage : ce qui a compté revient */
+const MEMN={proche:["le soir où {N} est rentré{N_e} les yeux rouges","la fièvre de {N}","la dette que {N} avait cachée"],voisin:["la borne déplacée par {N}","l'orage sur la grange de {N}","le fils de {N}, pris dans le cellier"],route:["le feu partagé avec {N}","la dispute avec {N} au pied de la montagne","la nuit des rôdeurs, avec {N}"],ami:["les jeux de chevaliers avec {N}","les œufs volés dont on accusait {N}","la charrette qui emmenait {N}"]};
+const elide=t=>t.replace(/\b(que|de|le|la) ([AEIOUÉÈÂaeiouéèâ])/g,(m,a,b)=>a.slice(0,-1)+"'"+b);
+const aLe=t=>t.replace(/^les /,"aux ").replace(/^le /,"au ");
+function souvenir(lieu,txt){txt=elide(txt);(P.mem=P.mem||[]).push({day:P.day,lieu,txt});if(P.mem.length>12)P.mem.shift()}
 function deepPick(){
+ /* les gens de sa vie, chacun à son heure */
+ if(!small()&&P.gens&&P.pnDay!==P.day){const i=P.gens.findIndex(N=>N.beat<4&&!N.mort&&P.day>=N.next&&!(N.type==="proche"&&P.mode==="voy"));if(i>=0&&Math.random()<.7){P.pnDay=P.day;return {t:"pn",i}}}
+ /* une confidence, de temps en temps */
+ if(P.ame&&!small()&&P.cfDay!==P.day){const c=CONF.find(c=>!vuA(c.k)&&P.day>=c.j);if(c&&Math.random()<.4){P.cfDay=P.day;return {t:"cf",k:c.k}}}
  /* échos arrivés à échéance */
  const due=P.echoDay===P.day?-1:(P.echo||[]).findIndex(e=>!e.used&&P.day>=e.due);
  if(due>=0){P.echo[due].used=true;P.echoDay=P.day;return {t:"x",e:{...P.echo[due]}}}
@@ -1382,7 +1470,13 @@ const VOICES=[
  [/Mission|Travail|Village/,["Il faut que je m'occupe de ça…","Qu'est-ce que je fais ?"]],
  [/./,["Qu'est-ce que je dois faire ?","Tu es là ? J'ai besoin de toi.","Guide-moi.","Dis-moi ce que tu en penses."]]
 ];
-function voice(ev){const v=(VOICES.find(x=>x[0].test(ev.c||""))||VOICES[VOICES.length-1])[1];return fmt(v[(ev.t||"").length%v.length])}
+function voice(ev){const v=(VOICES.find(x=>x[0].test(ev.c||""))||VOICES[VOICES.length-1])[1],n=(ev.t||"").length;
+ if(P.ame&&n%4===1){if(/Bataille|Siège|Guerre|Massacre|Danger|Exécution|Épidémie/.test(ev.c||"")&&vuA("peur"))return `Tu te souviens de ce que je t'ai dit ? J'ai toujours eu peur de ${ameJe("peur")}…`;
+  if(/Deuil/.test(ev.c||"")&&vuA("blessure"))return "Comme la dernière fois… Tu sais de quoi je parle.";
+  if(vuA("desir")&&n%8===1)return `Si seulement… ${ameJe("desir").charAt(0).toUpperCase()+ameJe("desir").slice(1)}. Tu te souviens ?`;
+  if(vuA("enfance")&&n%8===5)return `Ça me rappelle ${ameJe("enfance")}. Qu'est-ce que je fais ?`}
+ if(P.gens&&n%5===2){const N=P.gens.find(N=>N.beat>0&&!N.mort&&N.type!=="voisin");if(N)return `Si ${N.nom} était là, ${N.sx==="F"?"elle":"il"} saurait quoi faire. Et toi ?`}
+ return fmt(v[n%v.length])}
 /* les réponses deviennent des conseils soufflés à l'oreille */
 const advice=l=>/^[«"]/.test(l)?l:l.replace(/^Te /,"Se ").replace(/^T'/,"S'").replace(/\bton\b/g,"son").replace(/\bta\b/g,"sa").replace(/\btes\b/g,"ses").replace(/\btoi\b/g,"lui").replace(/\bTe\b/,"Se");
 /* confiance : plus elle est haute, plus il t'écoute */
@@ -1390,8 +1484,8 @@ const trust=()=>P.trust??50;
 const obeyP=()=>Math.max(.45,Math.min(.97,.45+trust()/100*.55));
 function addTrust(d,why){
  const before=trust();P.trust=Math.max(0,Math.min(100,before+d));
- if(before>=30&&P.trust<30)P.log.push({day:P.day,lieu:place().n,how:"il doute de toi",txt:`${P.nom} commence à douter de la voix qui lui parle. Il t'écoutera de moins en moins.`,k:"auto"});
- if(before<70&&P.trust>=70)P.log.push({day:P.day,lieu:place().n,how:"il te fait confiance",txt:`${P.nom} a appris à écouter ta voix. Désormais, il te suit presque toujours.`,k:""});
+ if(before>=30&&P.trust<30)P.log.push({day:P.day,lieu:place().n,how:g("il doute de toi","elle doute de toi"),txt:`${P.nom} commence à douter de la voix qui lui parle. ${g("Il","Elle")} t'écoutera de moins en moins.`,k:"auto"});
+ if(before<70&&P.trust>=70)P.log.push({day:P.day,lieu:place().n,how:g("il te fait confiance","elle te fait confiance"),txt:`${P.nom} a appris à écouter ta voix. Désormais, ${g("il","elle")} te suit presque toujours.`,k:""});
 }
 const score=(a,b)=>(b.s-a.s)+(b.f-a.f)+(b.r-a.r)+(b.b-a.b)*2;
 
@@ -1404,6 +1498,7 @@ const metAt=(b,a)=>{let x=METS[saison()][b%METS[saison()].length];if(a<2&&/chale
 const SCN=["tu marches derrière une charrette de foin qui avance au pas","un berger te salue de loin avec son bâton","tu remplis ta gourde à une fontaine de village","tu t'arrêtes prier devant un calvaire au bord du chemin","des cloches sonnent quelque part derrière la colline","tes pieds te font souffrir, mais tu avances","tu croises des pèlerins qui rentrent chez eux, la coquille cousue au chapeau","un chien maigre te suit pendant une lieue, puis disparaît","un moine te tend une écuelle de soupe à la porte d'un prieuré","tu traverses une forêt si silencieuse que tu entends ton cœur","des paysans moissonnent au bord du chemin et chantent","tu partages un morceau de fromage avec un autre pèlerin, sans un mot","une femme lave son linge à la rivière et te demande d'où tu viens","tu comptes tes pièces, une à une, dans le creux de ta main","tu dors une heure à l'ombre d'un chêne","un marchand passe avec ses mulets chargés de draps","tu répares la lanière de ta besace avec une ficelle","des enfants courent derrière toi en criant « Saint-Jacques ! »","tu longes une vigne et voles une grappe en passant","tu penses à ceux que tu as laissés derrière toi","un orage gronde au loin sans jamais arriver","tu traverses un village où tout le monde semble dormir","un vieux pèlerin te montre comment marcher sans user tes semelles","tu chantes à voix basse pour te donner du courage","tu dépasses une croix de bois où quelqu'un a gravé un nom"];
 const SCK=["tu tiens la main de ton tuteur pour traverser un gué","on te porte un moment sur les épaules","tu ramasses des cailloux brillants au bord du chemin","tu t'endors en marchant, et on te réveille en riant"];
 function filler(ref){
+ if(ref.mem&&P.mem&&P.mem.length){const m=P.mem[P.day%P.mem.length],ici=m.lieu===place().n;return {c:"Vie",t:"Un souvenir",id:"q",d:()=>`${MOMS[slot()][ref.a%2]}, sans raison, ${P.nom} repense ${/^(le|les) /.test(m.txt)?"":"à "}${aLe(accP(m.txt))}${ici?"":", là-bas, à "+m.lieu}.`,ch:[["Continuer",{},""]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}}}
  if(P.mode==="sed")return {c:"Vie",t:"La vie de tous les jours",id:"q",d:()=>{const sl=slot(),L=kid()?SEDF[sl].filter(t=>!/taverne/.test(t)):SEDF[sl],x=fmt(ref.c%3===0&&P.goal&&WORK[P.goal.k]?WORK[P.goal.k]:L[ref.c%L.length]);return `${MOMS[sl][ref.a%2]}, ${metAt(ref.b,sl*2)}${x.charAt(0).toLowerCase()+x.slice(1)}.`},ch:[["Continuer",{},""]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}};
  const sc=kid()&&P.tut&&P.tut.alive&&ref.c%3===0?SCK[ref.c%SCK.length]:SCN[ref.c%SCN.length];
  return {c:"Route",t:"Sur la route",id:"q",d:()=>{const sl=slot();return `${MOMS[sl][ref.a%2]}, ${metAt(ref.b,sl*2)}${sc}.`},ch:[["Continuer",{},""]],auto:{prudent:0,pieux:0,audacieux:0,rusé:0}};
@@ -1632,6 +1727,8 @@ function buildEvent0(ref){
  if(ref.t==="w")return wallEvent();
  if(ref.t==="s"||ref.t==="v")return sedEvent(ref);
  if(ref.t==="vk")return {c:"Enfance",...VILK[ref.i]};
+ if(ref.t==="cf")return confEvent(ref);
+ if(ref.t==="pn")return pnEvent(ref)||{c:"Vie",t:"Un jour",d:()=>"La journée passe.",ch:[["Continuer",{},""]]};
  if(ref.t==="x")return echoEvent(ref.e);
  if(ref.t==="d")return dreamEvent(ref.v,ref.sp);
  if(ref.t==="c")return compEvent(ref.c);
@@ -1717,6 +1814,7 @@ function fetePick(){
 function feteEvent(k,y){const F=FETES[k];return {tag:"Fête",t:F.t,d:()=>F.d(y),ch:typeof F.ch==="function"?F.ch():F.ch,auto:F.auto}}
 function pickEvent(){
  for(let k=0;k<10;k++){const r=pickEvent0();if(fits(r)){P.evN=(P.evN||0)+1;if(r.t==="g"){P.gSeen=P.gSeen||{};P.gSeen[(r.k%7)+":"+(r.b%9)]=P.day;P.gSeen["k"+(r.k%7)]=P.evN}if(r.t==="v"){P.vSeen=P.vSeen||{};P.vSeen[r.i]=P.day}return r}}
+ if(P.mem&&P.mem.length&&P.memDay!==P.day&&P.day-(P.memDay||0)>=3&&Math.random()<.25){P.memDay=P.day;return {t:"q",a:rnd(0,99),b:rnd(0,99),c:rnd(0,99),mem:1}}
  return {t:"q",a:rnd(0,99),b:rnd(0,99),c:rnd(0,99)};
 }
 function pickEvent0(){
@@ -1737,10 +1835,11 @@ function pickEvent0(){
  P.eLast=P.eLast||{};
  const ok=E.map((e,i)=>[e,i]).filter(([e,i])=>!(e.adult&&kid())&&(voy()||[0,8].includes(i))&&(P.eLast[i]===undefined||P.step-P.eLast[i]>=3));
  if(ok.length&&Math.random()<.35){const i=pick(ok)[1];P.eLast[i]=P.step;return {t:"E",i}}
+ if(P.mem&&P.mem.length&&P.memDay!==P.day&&P.day-(P.memDay||0)>=3&&Math.random()<.25){P.memDay=P.day;return {t:"q",a:rnd(0,99),b:rnd(0,99),c:rnd(0,99),mem:1}}
  return {t:"q",a:rnd(0,99),b:rnd(0,99),c:rnd(0,99)};
 }
 const autoIdx=ev=>{if(ev.fate)return Math.floor(Math.random()*ev.ch.length);if(!(kid()&&P.tut&&P.tut.alive)){const li=learnedIdx(ev);if(li!==null)return li}return Math.min(ev.auto[P.temp]??0,ev.ch.length-1)};
-const isImportant=(ref,ev)=>/^(x|d|c|l|h2|s|v|vk|th|w|fe)$/.test(ref.t)||ref.t==="g"||ref.t==="f"||ref.t==="te"||ref.t==="o"||IMPORTANT.test(ev.c||"")||/Danger pour toi/.test(ev.c||"");
+const isImportant=(ref,ev)=>/^(x|d|c|l|h2|s|v|vk|th|w|fe|cf|pn)$/.test(ref.t)||ref.t==="g"||ref.t==="f"||ref.t==="te"||ref.t==="o"||IMPORTANT.test(ev.c||"")||/Danger pour toi/.test(ev.c||"");
 function passerJours(j){const n=Math.max(1,Math.round(j))*DAY();P.skip=(P.skip||0)+n;P.hold=(P.hold||0)+n}
 function syncTime(t){
  if(!P.t0)return;
@@ -1948,6 +2047,11 @@ function applyChoice(ev,i,mode,l){
  const a0=ca(),s0=P.s;
  let [label,fx,txt,more={}]=ev.ch[i];label=fmt(label);txt=fmt(txt);let extra="";
  for(const k in fx){let v=fx[k];if(v==="±"){v=Math.random()<.5?-15:+15;extra=tourne(k,v);}P[k]+=v;}
+ if(more.conf&&P.ame){if(!P.ame.vu.includes(more.conf))P.ame.vu.push(more.conf);souvenir(place().n,{enfance:"la nuit où {il} t'a raconté son plus vieux souvenir",desir:"le soir où {il} t'a avoué ce qu'{il} désirait le plus",blessure:"la nuit où {il} t'a parlé de sa blessure",peur:"le soir où {il} t'a dit ce qui {lui} faisait peur",secret:"la nuit où {il} t'a confié son secret"}[more.conf])}
+ if(more.pn!==undefined&&P.gens&&P.gens[more.pn]){const N=P.gens[more.pn];N.lien+=more.lien||0;N.beat++;N.next=P.day+rnd(5,9);
+  if(N.beat<=3&&MEMN[N.type])souvenir(place().n,MEMN[N.type][N.beat-1].replace(/\{N\}/g,N.nom).replace(/\{N_e\}/g,N.sx==="F"?"e":""));
+  if(more.mortN){N.mort=true;P.emo={k:"chagrin",n:"Chagrin",c:"#7f93b8",v:{cacher:1,prier:1,refuser:.5},lvl:0,until:GT(now())+3*DAY()};P.f=Math.max(0,P.f-5);
+   P.log.push({day:P.day,lieu:place().n,how:"deuil",txt:`${N.nom}, ${N.role}, est mort${N.sx==="F"?"e":""}. ${P.nom} porte le deuil.`,k:""})}}
  if((ev.comp&&i===0)||more.comp){const c=newComp();P.comps.push(c);P.log.push({day:P.day,lieu:place().n,how:"compagnon",txt:`${c.nom} marche désormais avec toi.`,k:"quiet"})}
  if(more.compLeave)P.comps=P.comps.filter(c=>c.id!==more.compLeave);
  if(more.compRisk&&Math.random()<.4){const c=P.comps.find(c=>c.id===more.compRisk);if(c){P.comps=P.comps.filter(x=>x!==c);P.f=Math.max(0,P.f-10);P.log.push({day:P.day,lieu:place().n,how:"deuil",txt:`${c.nom} est mort${c.sx==="F"?"e":""} sur la route. Tu l'enterres au bord du chemin, sous une croix de deux branches.`,k:"dead"})}}
@@ -2004,7 +2108,7 @@ function arrive(t){
 let LIVES=[],view=null;
 const ser=L=>({...L,seen:[...L.seen]});
 function save(){try{if(P&&!LIVES.includes(P))LIVES.push(P);localStorage.setItem("pelerin_vies",JSON.stringify(LIVES.map(ser)));localStorage.setItem("pelerin_cur",String(P?LIVES.indexOf(P):-1))}catch(e){}}
-function revive(d){if(d.goal&&d.goal.k==="clocher"&&/moine|oblat/.test(d.metier||""))d.goal={...d.goal,k:"abbaye",txt:"Devenir cellérier de ton abbaye, celui qui veille sur ses vivres et ses biens"};if(d.goal&&d.goal.k==="clocher"&&/religieuse/.test(d.metier||""))d.goal={...d.goal,k:"couvent",txt:"Devenir infirmière de ton couvent"};d.seen=new Set(d.seen||[]);if(d.revealed&&d.awakeSince==null)d.awakeSince=Date.now();if(d.trust==null)d.trust=50;d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);if(d.revealed&&!d.t0){d.t0=Date.now()-((d.day||1)-1)*DAY();d.stage=5}return d}
+function revive(d){if(!d.ame&&d.an!==undefined){d.ame=genAme(d);d.gens=[]}if(d.ame&&!d.ame.vu)d.ame.vu=[];if(d.goal&&d.goal.k==="clocher"&&/moine|oblat/.test(d.metier||""))d.goal={...d.goal,k:"abbaye",txt:"Devenir cellérier de ton abbaye, celui qui veille sur ses vivres et ses biens"};if(d.goal&&d.goal.k==="clocher"&&/religieuse/.test(d.metier||""))d.goal={...d.goal,k:"couvent",txt:"Devenir infirmière de ton couvent"};d.seen=new Set(d.seen||[]);if(d.revealed&&d.awakeSince==null)d.awakeSince=Date.now();if(d.trust==null)d.trust=50;d.comps=(d.comps||[]).map(c=>typeof c==="object"?c:null).filter(Boolean);if(d.revealed&&!d.t0){d.t0=Date.now()-((d.day||1)-1)*DAY();d.stage=5}return d}
 function load(){try{
  let arr=JSON.parse(localStorage.getItem("pelerin_vies")||"null");
  if(!arr){const old=JSON.parse(localStorage.getItem("pelerin")||"null");arr=old&&old.nom?[old]:[]}
@@ -2117,8 +2221,8 @@ function draw0(force){
  } else body=`<p class="idle">${isNight()?`${esc(P.nom)} dort, ${voy()?"quelque part près de":"chez lui, à"} ${esc(place().n)}…`:!voy()?`${esc(WORK[P.goal?P.goal.k:"r85"])}, à ${esc(place().n)}…`:`${small()?"On te porte":"Tu marches"} vers ${esc(place().n)}…`}</p>`;
  if(!P.done&&!P.pending){
   const hm=ms=>{const m=Math.max(0,Math.round(ms/60e3));return m>=60?Math.floor(m/60)+" h "+String(m%60).padStart(2,"0"):m+" min"};
-  if(asleep()){const d=new Date(P.sleepUntil);body+=`<p class="sleep">Réveil vers ${d.getHours()}h${String(d.getMinutes()).padStart(2,"0")}</p><div class="c"><button class="alt2" id="wake">Le réveiller maintenant</button></div>`}
-  else{const left=(P.awakeSince||now())+AWAKEMAX()-now();body+=`<div class="c"><button class="alt2" id="sleep">Le laisser dormir 8 h</button></div><p class="sleep">${left<3*3600e3?`<b>Il tombe de fatigue</b> : il s'effondrera dans ${hm(left)}`:`Il devra dormir d'ici ${hm(left)}`}</p>`}
+  if(asleep()){const d=new Date(P.sleepUntil);body+=`<p class="sleep">Réveil vers ${d.getHours()}h${String(d.getMinutes()).padStart(2,"0")}</p><div class="c"><button class="alt2" id="wake">${g("Le","La")} réveiller maintenant</button></div>`}
+  else{const left=(P.awakeSince||now())+AWAKEMAX()-now();body+=`<div class="c"><button class="alt2" id="sleep">${g("Le","La")} laisser dormir 8 h</button></div><p class="sleep">${left<3*3600e3?`<b>${g("Il","Elle")} tombe de fatigue</b> : ${g("il","elle")} s'effondrera dans ${hm(left)}`:`${g("Il","Elle")} devra dormir d'ici ${hm(left)}`}</p>`}
  }
  if(!P.done&&!P.pending&&P.obj)body+=`<p class="obj">Objectif : ${esc(P.obj.txt)}, avant le ${esc(dateTxt(P.obj.due))}</p>`;
  const others=LIVES.map((L,i)=>[L,i]).filter(([L])=>L!==P&&L.pending&&!L.done);

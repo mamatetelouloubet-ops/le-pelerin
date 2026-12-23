@@ -66,3 +66,6 @@
 
 ## 22 décembre — Apogée, séance 2 : cohérence, écriture, métiers, objectifs, histoire, fusion
 Voir le détail dans PROMPT-APOGEE.md (journal, séance 2). 49 scènes de métier, 10 scènes de village, 10 scènes d'enfance, générateur réécrit, couche de cohérence âge/foi/voyage, objectifs sans chiffres, histoire qui touche la vie, rythme ~9,5 choix par jour.
+
+## 24 déc. 2026 — Apogée, séance 3
+- Âme des personnages, confidences, gens de sa vie avec arcs en quatre temps, deuils, souvenirs récurrents, voix de l'ange personnalisée. Accords féminins du sommeil et de la confiance.

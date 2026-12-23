@@ -239,3 +239,12 @@ Simulation : 0 texte cassé, 0 écart de notifications, ~9,5 choix par jour. Vé
 | Fiabilité | 6 | 7 |
 
 **Reste à faire (prochaines séances)** : personnages profonds (enfance, blessure, secret, voix), mémoire et échos plus riches, personnages secondaires récurrents et attachement, réécriture des scènes de voyage les plus faibles, sources à compléter dans `outils/verifications.md`, puis visuels.
+
+### Séance 3 — 24 déc. 2026 : l'âme, les gens de sa vie, la mémoire
+- **L'âme** (`P.ame`) : chaque personnage tire à la naissance un souvenir d'enfance, une blessure, un désir, une peur et un secret (listes propres aux enfants ; rien de chrétien imposé aux juifs et aux musulmans).
+- **Les confidences** : cinq scènes « Confidence », débloquées peu à peu (jours 2, 6, 11, 17, 25). Le personnage se livre à son ange ; chaque confidence entendue devient un souvenir.
+- **Les gens de sa vie** (`P.gens`) : un proche (épouse, mari, frère, sœur, ami d'enfance) et un voisin pour les vies sur place, un compagnon de route en voyage, un ami d'enfance pour les enfants. Chacun suit un arc en quatre temps ; la fin dépend du lien construit par tes conseils (réconciliation ou haine, adieu ou trahison, mort possible du proche avec deuil et chagrin).
+- **La mémoire** (`P.mem`) : les moments marquants reviennent au détour d'une journée (« sans raison, X repense à… ») ; les rêves rappellent l'enfance ou la blessure confiée.
+- **La voix** : les appels à l'ange citent ce qui a été confié (sa peur, son désir, son enfance) et les personnes de sa vie.
+- Accords : sommeil, réveil et confiance au féminin.
+- Vérifié : simulation (0 texte cassé, 0 écart de notifications, ~9 choix par jour), chroniques, chargement dans le navigateur sans erreur.
